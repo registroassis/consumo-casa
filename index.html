@@ -191,19 +191,19 @@ const mes=t=>`${M[t%12]}/${ANO(t)}`,curto=t=>`${M[t%12]}/${ANO(t)%100}`,chave=t=
 const $=i=>document.getElementById(i),f=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),soma=a=>a.reduce((x,y)=>x+(y||0),0);
 const op=(v,t)=>`<option value="${v}">${t}</option>`,cap=s=>s[0].toUpperCase()+s.slice(1);
 
-// DADOS lidos das faturas da Energisa, a partir de jan/2025. O que for importado na página fica salvo no banco e vale por cima.
+// DADOS: um valor por mês a partir de jan/2025 (null = sem dado). O que for salvo na página vale por cima.
 const I0=T(2025,0),BASE={
- energia:[2585,2147,2790,1765,2247,2170,1514,1017,1472,1745,1375,2064,3085,2247,2482,2575,2918,2504,2323,2477,2631,3387,2396,3104],
- solar:[1249,1343,893,1168,1047,1088,1202,1603,1580,1459,null,1253,740,740,740,740,740,740,740,740,740,632,748,629],
- // R$: valor das faturas recebidas por e-mail (Energisa e Sabesp), pelo mês em que a conta foi emitida
- energiaRS:[993.41,null,null,null,null,null,null,null,null,318.70,null,358.58,null,null,1666.10,null,null,2017.91,null,null,2344.43,3174.19,1814.75,2681.98],
- aguaRS:[1035.62,876.06,2382.96,417.16,645.59,432.01,417.16,580.45,964.70,787.42,491.39,751.96,1064.79,914.15,989.68,837.89,null,725.31,null,null,409.04,970.80,819.73,1178.52]
+ energia:[],   // kWh
+ energiaRS:[], // R$
+ agua:[],      // m³
+ aguaRS:[],    // R$
+ solar:[]      // kWh
 };
 let salvos={};
 const real=(k,t)=>{const s=salvos[chave(t)];return s&&k in s?s[k]:BASE[k]?.[t-I0]??null};
-const temAgua=()=>Object.values(salvos).some(s=>s.agua!=null);
+const temAgua=()=>BASE.agua.some(v=>v!=null)||Object.values(salvos).some(s=>s.agua!=null);
 const val=real,reais=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const media=t=>t-I0>=12&&t-I0<=20&&!('solar' in(salvos[chave(t)]||{}));
+const media=t=>false; // meses em que a solar é média, não leitura
 function limites(){
  let a=I0,b=I0+23;
  for(const c in salvos)if(K.some(k=>salvos[c][k]!=null)){const[y,m]=c.split('-').map(Number),t=T(y,m-1);a=Math.min(a,t);b=Math.max(b,t)}
@@ -237,7 +237,7 @@ let V='resumo',A=0,modoG='un';
 const lerHash=()=>{const h=location.hash.slice(1);V=h in TELA?h:'resumo'};
 function textos(){
  const b=limites()[1],ult=k=>{for(let t=b;t>=I0-240;t--)if(val(k,t)!=null)return t;return b};
- const leit=(k,u)=>{const t=ult(k),v=val(k,t),x=val(k,t-12),d=x&&v!=null?Math.round((v/x-1)*100):null;return{n:v==null?'sem dado':u=='R$'?reais(v):`${f(v)} <small>${u}</small>`,d:v==null?'Ainda não importado':cap(mes(t))+(d==null?'':d?`, ${Math.abs(d)}% ${d>0?'acima':'abaixo'} de ${mes(t-12)}`:`, igual a ${mes(t-12)}`)}};
+ const leit=(k,u)=>{const t=ult(k),v=val(k,t),x=val(k,t-12),d=x&&v!=null?Math.round((v/x-1)*100):null;return{n:v==null?'sem dado':u=='R$'?reais(v):`${f(v)} <small>${u}</small>`,d:v==null?'Ainda não informado':cap(mes(t))+(d==null?'':d?`, ${Math.abs(d)}% ${d>0?'acima':'abaixo'} de ${mes(t-12)}`:`, igual a ${mes(t-12)}`)}};
  const bloco=(n,l)=>`<span><span class="sub">${n}</span><span class="num">${l.n}</span><span class="sub">${l.d}</span></span>`;
  A=ANO(ult('energia'));
  const com=M.map((_,m)=>[real('energia',T(A,m)),real('energia',T(A-1,m))]).filter(p=>p[0]!=null&&p[1]!=null),s=i=>soma(com.map(p=>p[i]));
@@ -249,13 +249,14 @@ function textos(){
  $('v-resumo').innerHTML=['energia','agua','solar'].map(k=>`<button data-v="${k}"><b>${TELA[k]}</b>${bloco(k=='solar'?'Enviou':'Consumiu',leit(k,UN[k]))}${RS[k]?bloco('Gastou',leit(RS[k],'R$')):''}</button>`).join('');
  if(met){
   $('duo').innerHTML=bloco(V=='solar'?'Enviou':'Consumiu',leit(V,UN[V]))+(RS[V]?bloco('Gastou',leit(RS[V],'R$')):'');
-  const vazio=V=='agua'&&!temAgua(),q=qual();
-  $('ver').hidden=!RS[V]||vazio;$('ver').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.q=='rs')==(q!=V)));
+  const vazio=V=='agua'&&!temAgua(),q=qual(),nada=[V,RS[V]].every(k=>!k||vis.every(t=>val(k,t)==null));
+  $('ver').hidden=!RS[V]||vazio||nada;$('ver').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.q=='rs')==(q!=V)));
   $('g1').setAttribute('aria-label',`${TELA[V]}, ${q==V?UN[V]:'reais'} por mês`);
   const falta=vis.some(t=>media(t)||val('solar',t)==null);
-  $('mnota').textContent=V=='solar'?'Mostra só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.'+(falta?' Tracejado: mês sem leitura individual.':''):(q==V?'':'Gasto em R$ por mês.'+(vis.some(t=>val(q,t)==null)?' Tracejado: mês sem o valor da fatura.':''))+(vazio?' O consumo em m³ aparece quando você importar.':'')}
+  $('mnota').textContent=nada?'':V=='solar'?'Mostra só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.'+(falta?' Tracejado: mês sem leitura individual.':''):(q==V?'':'Gasto em R$ por mês.'+(vis.some(t=>val(q,t)==null)?' Tracejado: mês sem o valor da fatura.':''))+(vazio?' O consumo em m³ aparece quando você importar.':'')}
  const d=com.length&&s(1)?Math.round((s(0)/s(1)-1)*100):null;
  $('cnum').innerHTML=d==null?'Sem dado para comparar':`${Math.abs(d)}% <small>${d<0?'a menos':'a mais'} de energia da rede em ${A}</small>`;
+ $('v-comparar').querySelector('.leg').hidden=d==null;
  $('cdet').textContent=d==null?'':`${f(s(0))} kWh em ${A} e ${f(s(1))} kWh em ${A-1}${com.length<12?', nos mesmos meses':''}`;
  $('l1').textContent=A-1;$('l2').textContent=A;
  if(met||V=='meses'){
@@ -277,6 +278,7 @@ function linha(id,cfg){
   if(sel!=null&&sel>=N)sel=null;
   const max=Math.max(1,...ser.flatMap(s=>s.v).filter(x=>x!=null)),br=max/4,p=10**Math.floor(Math.log10(br)),ps=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=br),topo=ps*Math.ceil(max/ps);
   const x=i=>N<2?(L+W-R)/2:L+i*(W-L-R)/(N-1),y=v=>H-B-v/topo*(H-T-B);
+  if(!ser.some(s=>s.v.some(v=>v!=null))){sel=null;dica.hidden=true;el._i=()=>null;el._n=0;el.innerHTML=`<line x1="0" x2="${W}" y1="${H-1}" y2="${H-1}" stroke="var(--line)"/><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:16px">Ainda não há valores para mostrar</text>`;return}
   let o='';
   for(let v=0;v<=topo*1.001;v+=ps)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v?'grid':'line'})"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${f(v)}</text>`;
   const cada=Math.ceil(N/((W-L-R)/56));
@@ -302,7 +304,7 @@ function linha(id,cfg){
  el.addEventListener('pointermove',ev);el.addEventListener('pointerdown',ev);
  el.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')vai(null)});
  el.addEventListener('blur',()=>vai(null));
- el.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();vai(Math.min(el._n-1,Math.max(0,(sel??el._n-1)+d)))}});
+ el.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&el._n){e.preventDefault();vai(Math.min(el._n-1,Math.max(0,(sel??el._n-1)+d)))}});
  return des;
 }
 const vs=k=>vis.map(t=>val(k,t)),eixo=()=>({rot:vis.map(curto),tit:vis.map(mes)}),doAno=y=>M.map((_,m)=>real('energia',T(y,m)));
