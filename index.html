@@ -254,7 +254,7 @@ function textos(){
   const vazio=V=='agua'&&!temAgua(),q=qual(),nada=[V,RS[V]].every(k=>!k||vis.every(t=>val(k,t)==null));
   $('ver').hidden=!RS[V]||vazio||nada;$('ver').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.q=='rs')==(q!=V)));
   $('g1').setAttribute('aria-label',`${TELA[V]}, ${q==V?UN[V]:'reais'} por mês`);
-  const falta=vis.some(t=>media(t)||val('solar',t)==null);
+  const falta=vis.some(media)||/1+0+1/.test(vis.map(t=>val('solar',t)==null?0:1).join(''));
   $('mnota').textContent=nada?'':V=='solar'?'Mostra só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.'+(falta?' Tracejado: mês sem leitura individual.':''):(q==V?'':'Gasto em R$ por mês.'+(/1+0+1/.test(vis.map(t=>val(q,t)==null?0:1).join(''))?' Tracejado: mês sem o valor da fatura.':''))+(vazio?' O consumo em m³ aparece quando você importar.':'')}
  const d=com.length&&s(1)?Math.round((s(0)/s(1)-1)*100):null;
  $('cnum').innerHTML=d==null?'Sem dado para comparar':`${Math.abs(d)}% <small>${d<0?'a menos':'a mais'} de energia da rede em ${A}</small>`;
@@ -313,10 +313,12 @@ function linha(id,cfg){
  el.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d&&el._n){e.preventDefault();vai(Math.min(el._n-1,Math.max(0,(sel??el._n-1)+d)))}});
  return des;
 }
-const vs=k=>vis.map(t=>val(k,t)),eixo=()=>({rot:vis.map(curto),tit:vis.map(mes)}),doAno=y=>M.map((_,m)=>real('energia',T(y,m)));
+// o gráfico começa no primeiro mês que tem valor
+const com=k=>{const i=vis.findIndex(t=>val(k,t)!=null);return i>0?vis.slice(i):vis};
+const vs=k=>com(k).map(t=>val(k,t)),eixo=k=>({rot:com(k).map(curto),tit:com(k).map(mes)}),doAno=y=>M.map((_,m)=>real('energia',T(y,m)));
 const qual=()=>V=='agua'&&!temAgua()||RS[V]&&modoG=='rs'?RS[V]:V;
 const g=[
- linha('g1',()=>{const k=V in UN?qual():'energia',rs=k.endsWith('RS');return{...eixo(),un:UN[k],fmt:rs?reais:null,ser:[{n:k=='solar'?'Enviou':rs?'Gastou':'Consumiu',c:'forte',v:vs(k),md:k=='solar'?vis.map(media):null}]}}),
+ linha('g1',()=>{const k=V in UN?qual():'energia',rs=k.endsWith('RS');return{...eixo(k),un:UN[k],fmt:rs?reais:null,ser:[{n:k=='solar'?'Enviou':rs?'Gastou':'Consumiu',c:'forte',v:vs(k),md:k=='solar'?com(k).map(media):null}]}}),
  linha('g3',()=>({rot:M,tit:ML.map(cap),un:'kWh',ser:[{n:A-1,c:'antes',v:doAno(A-1)},{n:A,c:'forte',v:doAno(A)}]}))
 ];
 const graficos=()=>g.forEach(d=>d()),tudo=()=>{opcoes();textos();graficos()};
