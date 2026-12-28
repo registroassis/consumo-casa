@@ -264,9 +264,11 @@ function textos(){
  if(met||V=='meses'){
   const ks=met?[V,RS[V]].filter(Boolean):['energia','energiaRS','agua','aguaRS','solar'],nome={energia:'Energia',agua:'Água',solar:'Solar'};
   const v2=(k,v)=>k.endsWith('RS')?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):f(v);
-  $('lm').textContent='Aperte no mês para ver os valores. Pode deixar vários abertos.';
+  const cheios=vis.filter(t=>ks.some(k=>val(k,t)!=null)); // mês sem nenhum valor não aparece
+  $('lista').hidden=!cheios.length;
+  $('lm').textContent=cheios.length?'Aperte no mês para ver os valores. Pode deixar vários abertos.':'Ainda não há valores neste período.';
   $('lista').innerHTML=`<table class="${ks.length>3?'seis':''}"><thead><tr><th>Mês</th>`+ks.map(k=>{const rs=k.endsWith('RS'),q=k.replace('RS','');return`<th>${met?rs?'Gastou (R$)':`${k=='solar'?'Enviou':'Consumiu'} (${UN[k]})`:`${nome[q]} ${rs?'R$':UN[q]}`}</th>`}).join('')+'</tr></thead><tbody>'
-   +[...vis].reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${mes(t)}</button></td>`+ks.map(k=>{const v=val(k,t);return`<td><span>${v==null?'-':(k=='solar'&&media(t)?'≈ ':'')+v2(k,v)}</span></td>`}).join('')+'</tr>'}).join('')
+   +cheios.reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${mes(t)}</button></td>`+ks.map(k=>{const v=val(k,t);return`<td><span>${v==null?'-':(k=='solar'&&media(t)?'≈ ':'')+v2(k,v)}</span></td>`}).join('')+'</tr>'}).join('')
    +'</tbody><tfoot><tr><td>Média</td>'+ks.map(k=>{const z=vis.map(t=>val(k,t)).filter(x=>x!=null);return`<td><span>${z.length?v2(k,k.endsWith('RS')?soma(z)/z.length:Math.round(soma(z)/z.length)):'-'}</span></td>`}).join('')+'</tr></tfoot></table>';
  }
 }
