@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Consumo da casa</title>
-<meta name="claude:search" content="Painel com o consumo e o gasto em reais de água e energia elétrica por mês, e a energia solar enviada à rede. Menu lateral com uma tela para cada assunto: resumo, energia, solar, solar e normal juntas, água e comparação entre anos. Energia, solar e água têm cada uma o seu gráfico de linha e uma tabela mensal em que cada mês é um botão que mostra ou esconde os valores. Visual sóbrio em azul-marinho e cinza, com abertura de boas-vindas. Tem um botão para colocar o arquivo de uma fatura e ver o gasto e o consumo. Permite também importar um mês, um ano ou alguns meses por fatura em PDF, colando do Excel ou digitando. Dashboard de contas de consumo residencial.">
+<meta name="claude:search" content="Painel com o consumo e o gasto em reais de água e energia elétrica por mês, e a energia solar enviada à rede. Menu lateral com uma tela para cada assunto: resumo, energia, solar, água, energia normal, solar e água juntas e comparação entre anos. Energia, solar e água têm cada uma o seu gráfico de linha e uma tabela mensal em que cada mês é um botão que mostra ou esconde os valores. Visual sóbrio em azul-marinho e cinza, com abertura de boas-vindas. Tem um botão para colocar o arquivo de uma fatura e ver o gasto e o consumo. Permite também importar um mês, um ano ou alguns meses por fatura em PDF, colando do Excel ou digitando. Dashboard de contas de consumo residencial.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14171c);--ink:light-dark(#15202e,#eef1f5);--soft:light-dark(#5a6573,#a3adba);--line:light-dark(#dfe3e8,#2e343d);--grid:light-dark(#eef0f3,#23282f);--topo:light-dark(#13243b,#0c0f13);--lado:light-dark(#f6f7f8,#0f1216);
@@ -52,7 +52,7 @@ main{padding:40px clamp(16px,5vw,72px) 56px;max-width:1160px;width:100%}
 <div class="app">
 <nav aria-label="Telas" id="menu">
   <h1>Consumo da casa</h1>
-  <button data-v="resumo">Resumo</button><button data-v="energia">Energia</button><button data-v="solar">Solar</button><button data-v="juntos">Solar e normal</button><button data-v="agua">Água</button><button data-v="comparar">Comparar anos</button><button data-v="meses">Mês a mês</button>
+  <button data-v="resumo">Resumo</button><button data-v="energia">Energia</button><button data-v="solar">Solar</button><button data-v="agua">Água</button><button data-v="juntos">Tudo junto</button><button data-v="comparar">Comparar anos</button><button data-v="meses">Mês a mês</button>
   <button id="fatura" class="pri">Colocar fatura</button>
   <button id="abrir">Importar vários meses</button>
 </nav>
@@ -75,6 +75,10 @@ main{padding:40px clamp(16px,5vw,72px) 56px;max-width:1160px;width:100%}
 .res b{font-size:18px;font-weight:500;display:block}
 .graf{position:relative}
 .graf svg{display:block;width:100%;height:min(380px,52dvh);min-height:240px;touch-action:pan-y}
+.gt{margin:32px 0 10px}.gt+.leg{margin:0 0 12px}
+.graf.baixo svg{height:230px;min-height:0}
+#jduo{grid-template-columns:repeat(3,minmax(0,1fr));max-width:none;margin-bottom:0}
+@media(max-width:600px){#jduo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .graf text{font:13px "IBM Plex Sans","Segoe UI",Arial,sans-serif;fill:var(--soft)}
 #mnota{margin-top:18px;max-width:75ch}
 .dica{position:absolute;top:6px;pointer-events:none;background:#13243b;color:#fff;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap;outline:1px solid #fff2}
@@ -106,8 +110,11 @@ tfoot td{font-weight:600;border-bottom:0}
   <div class="seg" id="ver" role="group" aria-label="O que o gráfico mostra"><button data-q="un">Consumo</button><button data-q="rs">Gasto em R$</button></div>
   <div class="graf"><svg id="g1" tabindex="0" role="img"></svg><div class="dica" hidden></div></div><p class="sub" id="mnota"></p></section>
 <section id="v-juntos" hidden><div class="duo" id="jduo"></div>
+  <h3 class="gt">Energia (kWh)</h3>
   <div class="leg"><span><i style="background:var(--forte)"></i>Normal (da rede)</span><span><i style="background:var(--sol)"></i>Solar enviada</span></div>
   <div class="graf"><svg id="g4" tabindex="0" role="img" aria-label="Energia normal e solar enviada, kWh por mês"></svg><div class="dica" hidden></div></div>
+  <h3 class="gt">Água (m³)</h3>
+  <div class="graf baixo"><svg id="g5" tabindex="0" role="img" aria-label="Água, m³ por mês"></svg><div class="dica" hidden></div></div>
   <p class="sub" style="margin-top:18px;max-width:75ch">Normal é a energia que a casa puxou da rede. Solar é a sobra dos painéis enviada para a rede; o que a casa usou direto dos painéis não aparece na conta.</p></section>
 <section id="v-lista" hidden><h3 id="lt">Mês a mês</h3><p class="sub" id="lm"></p><div id="lista"></div></section>
 <section id="v-comparar" hidden><p class="num" id="cnum"></p><p class="sub" id="cdet"></p>
@@ -239,7 +246,7 @@ $('ate').onchange=e=>{ate=+e.target.value;de=Math.min(de,ate);tudo()};
 // telas
 const ambos=()=>vis.filter(t=>val('energia',t)!=null&&val('solar',t)!=null); // meses com os dois valores
 const abertos=new Set; // meses abertos: só fecham quando se aperta no próprio mês
-const TELA={resumo:'Resumo',energia:'Energia da rede',solar:'Energia solar enviada à rede',juntos:'Solar e normal',agua:'Água',comparar:'Comparar anos',meses:'Mês a mês'},UN={agua:'m³',energia:'kWh',solar:'kWh'};
+const TELA={resumo:'Resumo',energia:'Energia da rede',solar:'Energia solar enviada à rede',juntos:'Normal, solar e água',agua:'Água',comparar:'Comparar anos',meses:'Mês a mês'},UN={agua:'m³',energia:'kWh',solar:'kWh'};
 let V='resumo',A=0,modoG='un';
 const lerHash=()=>{const h=location.hash.slice(1);V=h in TELA?h:'resumo'};
 function textos(){
@@ -267,9 +274,10 @@ function textos(){
  $('cdet').textContent=d==null?'':`${f(s(0))} kWh em ${A} e ${f(s(1))} kWh em ${A-1}${com.length<12?', nos mesmos meses':''}`;
  $('l1').textContent=A-1;$('l2').textContent=A;
  if(jt){const l=ambos(),q=l.length?`${cap(mes(l[0]))} a ${mes(l[l.length-1])}`:'Ainda não informado',tt=k=>l.length?`${f(soma(l.map(t=>val(k,t))))} <small>kWh</small>`:'sem dado',e=soma(l.map(t=>val('energia',t)));
-  $('jduo').innerHTML=bloco('Normal (da rede)',{n:tt('energia'),d:q})+bloco('Solar enviada',{n:tt('solar'),d:e?`Igual a ${Math.round(soma(l.map(t=>val('solar',t)))/e*100)}% da normal`:q})}
+  $('jduo').innerHTML=bloco('Normal (da rede)',{n:tt('energia'),d:q})+bloco('Solar enviada',{n:tt('solar'),d:e?`Igual a ${Math.round(soma(l.map(t=>val('solar',t)))/e*100)}% da normal`:q})
+   +bloco('Água',{n:l.some(t=>val('agua',t)!=null)?`${f(soma(l.map(t=>val('agua',t))))} <small>m³</small>`:'sem dado',d:q})}
  if(met||jt||V=='meses'){
-  const ks=jt?['energia','solar']:met?[V,RS[V]].filter(Boolean):['energia','energiaRS','agua','aguaRS','solar'],nome={energia:jt?'Normal':'Energia',agua:'Água',solar:'Solar'};
+  const ks=jt?['energia','solar','agua']:met?[V,RS[V]].filter(Boolean):['energia','energiaRS','agua','aguaRS','solar'],nome={energia:jt?'Normal':'Energia',agua:'Água',solar:'Solar'};
   const v2=(k,v)=>k.endsWith('RS')?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):f(v);
   const cheios=jt?[...ambos()]:vis.filter(t=>ks.some(k=>val(k,t)!=null)); // mês sem nenhum valor não aparece
   $('lista').hidden=!cheios.length;
@@ -329,11 +337,12 @@ const qual=()=>V=='agua'&&!temAgua()||RS[V]&&modoG=='rs'?RS[V]:V;
 const g=[
  linha('g1',()=>{const k=V in UN?qual():'energia',rs=k.endsWith('RS');return{...eixo(k),un:UN[k],fmt:rs?reais:null,ser:[{n:k=='solar'?'Enviou':rs?'Gastou':'Consumiu',c:'forte',v:vs(k),md:k=='solar'?com(k).map(media):null}]}}),
  linha('g4',()=>{const l=ambos();return{rot:l.map(curto),tit:l.map(mes),un:'kWh',ser:[{n:'Normal',c:'forte',v:l.map(t=>val('energia',t))},{n:'Solar enviada',c:'sol',v:l.map(t=>val('solar',t))}]}}),
+ linha('g5',()=>{const l=ambos();return{rot:l.map(curto),tit:l.map(mes),un:'m³',ser:[{n:'Água',c:'forte',v:l.map(t=>val('agua',t))}]}}),
  linha('g3',()=>({rot:M,tit:ML.map(cap),un:'kWh',ser:[{n:A-1,c:'antes',v:doAno(A-1)},{n:A,c:'forte',v:doAno(A)}]}))
 ];
 const graficos=()=>g.forEach(d=>d()),tudo=()=>{opcoes();textos();graficos()};
 lerHash();tudo();
-const ro=new ResizeObserver(graficos);ro.observe($('g1'));ro.observe($('g3'));ro.observe($('g4'));
+const ro=new ResizeObserver(graficos);ro.observe($('g1'));ro.observe($('g3'));ro.observe($('g4'));ro.observe($('g5'));
 document.querySelectorAll('#menu,#v-resumo').forEach(x=>x.addEventListener('click',e=>{const z=e.target.closest('[data-v]');if(z){V=z.dataset.v;try{history.replaceState(null,'','#'+V)}catch(_){}tudo()}}));
 $('lista').onclick=e=>{const b=e.target.closest('tbody tr')?.querySelector('[data-t]');if(!b)return;const t=+b.dataset.t,ab=!abertos.has(t);ab?abertos.add(t):abertos.delete(t);b.closest('tr').classList.toggle('ab',ab);b.setAttribute('aria-expanded',ab)};
 $('ver').onclick=e=>{const q=e.target.dataset.q;if(q){modoG=q;tudo()}};
