@@ -193,12 +193,13 @@ const op=(v,t)=>`<option value="${v}">${t}</option>`,cap=s=>s[0].toUpperCase()+s
 
 // DADOS: um valor por mês a partir de jan/2025 (null = sem dado). O que for salvo na página vale por cima.
 const I0=T(2025,0),BASE={
- energia:[],   // kWh
- energiaRS:[], // R$
+ // energia e solar: faturas da Energisa; solar de jul/2026 = diferença do medidor (58.991 - 58.192)
+ energia:[null,null,null,null,null,2170,1514,1017,1472,1745,1375,2064,3085,2247,2482,2575,2918,2504,2323,2477,2631,3387,2396,3104],
+ energiaRS:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,2017.91,null,2112.01,null,null,1814.75,2681.98],
  // água: faturas da Sabesp; jul/2026 foi conta por média e ago/2026 é o acerto pela leitura real
  agua:[null,null,null,null,null,null,37,48,70,60,42,58,74,64,68,61,60,54,65,150,76,67,59,78],
  aguaRS:[null,null,null,null,null,null,null,null,null,null,null,null,1064.79,914.15,989.68,837.89,838.61,725.31,933.03,2518.56,409.04,970.80,819.73,1178.52],
- solar:[]      // kWh
+ solar:[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,602,799,719,null,null,748,629]
 };
 let salvos={};
 const real=(k,t)=>{const s=salvos[chave(t)];return s&&k in s?s[k]:BASE[k]?.[t-I0]??null};
