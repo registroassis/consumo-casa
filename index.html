@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Consumo da casa</title>
+<meta name="claude:search" content="Painel com o consumo e o gasto em reais de água e energia elétrica por mês, e a energia solar enviada à rede. Menu lateral com uma tela para cada assunto: resumo, energia, solar, água e comparação entre anos. Energia, solar e água têm cada uma o seu gráfico de linha e uma tabela mensal em que cada mês é um botão que mostra ou esconde os valores. Visual sóbrio em azul-marinho e cinza, com abertura de boas-vindas. Tem um botão para colocar o arquivo de uma fatura e ver o gasto e o consumo. Permite também importar um mês, um ano ou alguns meses por fatura em PDF, colando do Excel ou digitando. Dashboard de contas de consumo residencial.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14171c);--ink:light-dark(#15202e,#eef1f5);--soft:light-dark(#5a6573,#a3adba);--line:light-dark(#dfe3e8,#2e343d);--grid:light-dark(#eef0f3,#23282f);--topo:light-dark(#13243b,#0c0f13);--lado:light-dark(#f6f7f8,#0f1216);
+--forte:light-dark(#1d3a5f,#9dbbe0);--antes:light-dark(#a3abb6,#646e7b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans","Segoe UI",Arial,sans-serif;overflow-x:clip}
+h1,h2,p,dl,dd{margin:0}
+h2{font-size:24px;font-weight:600;line-height:1.25}
+.sub{color:var(--soft);font-size:15px}
+select,button,input,textarea{font:500 16px "IBM Plex Sans","Segoe UI",Arial,sans-serif;min-height:44px;border-radius:6px}
+select{padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);max-width:100%}
+button{padding:0 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.pri{background:light-dark(#13243b,#2d4a70);border-color:transparent;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:is(select,button,input,textarea,svg):focus-visible{outline:2px solid var(--forte);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#ola{position:fixed;inset:0;z-index:9;background:#13243b;color:#fff;display:grid;place-content:center;text-align:center;cursor:pointer;animation:some .5s ease 2.3s forwards}
+#ola p{font-size:clamp(32px,5vw,48px);font-weight:500;line-height:1.15;animation:entra .7s ease both}
+@keyframes some{to{opacity:0;visibility:hidden}}
+@keyframes entra{from{opacity:0;transform:translateY(10px)}}
+</style>
+<div id="ola"><p>Bem-vindo, Vinicius</p></div>
+<script>{const o=document.getElementById('ola'),f=()=>o.remove();o.onclick=f;setTimeout(f,2800)}</script>
+
+<style>
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100dvh}
+nav{background:var(--lado);border-right:1px solid var(--line);padding:28px 14px 20px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100dvh}
+h1{font-size:18px;font-weight:600;padding:0 12px 22px}
+nav button{border:0;background:none;text-align:left;padding:0 12px;color:var(--soft)}
+nav button:hover{color:var(--ink)}
+nav button[aria-current]{background:light-dark(#e6e9ed,#232932);color:var(--ink);font-weight:600}
+nav button.pri{margin-top:auto;color:#fff;text-align:center}
+main{padding:40px clamp(16px,5vw,72px) 56px;max-width:1160px;width:100%}
+.cab{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:28px}
+.per{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:760px){.app{display:block}nav{position:static;height:auto;border:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px;gap:6px}h1{grid-column:1/-1;padding:0 0 6px}nav button{text-align:center;padding:0 4px}nav button.pri{grid-column:1/-1;margin:4px 0 0}#abrir{grid-column:1/-1}main{padding-top:24px}}
+</style>
+<div class="app">
+<nav aria-label="Telas" id="menu">
+  <h1>Consumo da casa</h1>
+  <button data-v="resumo">Resumo</button><button data-v="energia">Energia</button><button data-v="solar">Solar</button><button data-v="agua">Água</button><button data-v="comparar">Comparar anos</button><button data-v="meses">Mês a mês</button>
+  <button id="fatura" class="pri">Colocar fatura</button>
+  <button id="abrir">Importar vários meses</button>
+</nav>
+<main>
+<div class="cab"><h2 id="tit"></h2>
+  <div class="per" id="cper"><select id="periodo" aria-label="Período"></select>
+  <span class="per" id="faixa" hidden><label for="de">de</label><select id="de"></select><label for="ate">até</label><select id="ate"></select></span></div>
+</div>
+
+<style>
+.res{display:grid}
+.res button{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr));align-items:center;gap:8px 24px;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:24px 4px;font-weight:400;background:none}
+#duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-bottom:28px;max-width:680px}
+:is(.res,#duo) span span{display:block}
+#ver{margin-bottom:20px}
+.res button:last-child{border-bottom:1px solid var(--line)}
+.res button:hover{background:var(--grid)}
+.num{font-size:clamp(24px,3vw,36px);font-weight:600;line-height:1.1;white-space:nowrap;letter-spacing:-.01em}
+.num small{font-size:17px;font-weight:400;color:var(--soft);letter-spacing:0}
+.res b{font-size:18px;font-weight:500;display:block}
+.graf{position:relative}
+.graf svg{display:block;width:100%;height:min(380px,52dvh);min-height:240px;touch-action:pan-y}
+.graf text{font:13px "IBM Plex Sans","Segoe UI",Arial,sans-serif;fill:var(--soft)}
+#mnota{margin-top:18px;max-width:75ch}
+.dica{position:absolute;top:6px;pointer-events:none;background:#13243b;color:#fff;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap;outline:1px solid #fff2}
+.dica b{display:block;font-weight:600}
+.leg{display:flex;gap:22px;font-size:15px;color:var(--soft);margin:4px 0 20px}
+.leg i{display:inline-block;width:20px;height:3px;margin-right:8px;vertical-align:middle}
+@media(max-width:760px){.res button{grid-template-columns:repeat(2,minmax(0,1fr))}.res b{grid-column:1/-1}}
+h3{font-size:18px;font-weight:600;margin:40px 0 4px}
+#lista{margin-top:14px}
+#lista td{height:60px;padding-block:7px}
+#lista td:not(:first-child){font-size:17px}
+#lista td span{visibility:hidden;opacity:0;transition:opacity .2s}
+#lista tr.ab span,#lista tfoot span{visibility:visible;opacity:1}
+#lista td button{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;width:136px;padding:0 14px}
+#lista tbody tr{cursor:pointer}
+#lista tbody tr:hover{background:var(--grid)}
+#lista td button::after{content:"";flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#lista tr.ab button{background:light-dark(#e6e9ed,#232932);font-weight:600}
+#lista tr.ab button::after{transform:translateY(2px) rotate(225deg)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--soft);font-size:14px;line-height:1.25;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tfoot td{font-weight:600;border-bottom:0}
+@media(max-width:600px){th,td{font-size:14px;padding-inline:3px}#lista td:not(:first-child){font-size:15px}#lista .seis th{font-size:12px}#lista .seis td:not(:first-child){font-size:12px;padding-inline:1px}#lista .seis td button{width:72px;padding:0 4px;font-size:13px;gap:3px}#lista .seis td button::after{display:none}#lista .seis td button{justify-content:center}}
+</style>
+<section id="v-resumo" class="res"></section>
+<section id="v-metrica" hidden><div id="duo"></div>
+  <div class="seg" id="ver" role="group" aria-label="O que o gráfico mostra"><button data-q="un">Consumo</button><button data-q="rs">Gasto em R$</button></div>
+  <div class="graf"><svg id="g1" tabindex="0" role="img"></svg><div class="dica" hidden></div></div><p class="sub" id="mnota"></p></section>
+<section id="v-lista" hidden><h3 id="lt">Mês a mês</h3><p class="sub" id="lm"></p><div id="lista"></div></section>
+<section id="v-comparar" hidden><p class="num" id="cnum"></p><p class="sub" id="cdet"></p>
+  <div class="leg"><span><i style="background:var(--antes)"></i><span id="l1"></span></span><span><i style="background:var(--forte)"></i><span id="l2"></span></span></div>
+  <div class="graf"><svg id="g3" tabindex="0" role="img" aria-label="Energia da rede no ano atual e no anterior, mês a mês"></svg><div class="dica" hidden></div></div></section>
+</main>
+</div>
+
+<style>
+dialog{border:0;border-radius:10px;padding:0;width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0b1422a6}
+dialog form{padding:24px;display:grid;gap:18px}
+dialog h2{font-size:22px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button[aria-pressed=true]{background:var(--topo);color:#fff;border-color:var(--ink)}
+.meses{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.meses button{padding:0}
+.meses button[aria-pressed=true]{background:var(--topo);color:#fff;border-color:var(--ink)}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+dialog table{margin:0}
+dialog td,dialog th{padding:4px}
+dialog td input{width:100%;padding:0 8px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:400}
+dialog td input.novo{border-color:var(--forte);box-shadow:inset 0 0 0 1px var(--forte)}
+textarea{width:100%;min-height:110px;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:400}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;color:var(--soft)}
+#aviso{font-size:15px;white-space:pre-line}
+#aviso:empty{display:none}
+#arq{position:absolute;width:1px;height:1px;opacity:0;min-height:0}
+.fim{display:flex;gap:8px;justify-content:flex-end}
+#recado{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--topo);color:#fff;border-radius:8px;padding:8px 8px 8px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 8px 30px #0005;outline:1px solid #fff2;max-width:calc(100vw - 24px)}
+#recado button{flex:none}
+@media(max-width:600px){dialog thead{display:none}dialog tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 0;border-bottom:1px solid var(--line)}dialog td{border:0;text-align:left;font-size:14px}dialog td:first-child{grid-column:1/-1;font-weight:600}dialog td[data-l]::before{content:attr(data-l);display:block;color:var(--soft);font-size:13px}dialog form{padding:16px}.meses{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><form id="fm" novalidate>
+  <h2 id="dt">Importar dados</h2>
+  <div class="seg" role="group" aria-label="O que importar" id="modos">
+    <button type="button" data-m="mes">Um mês</button><button type="button" data-m="ano">Ano inteiro</button><button type="button" data-m="alguns">Alguns meses</button>
+  </div>
+  <div class="linha"><select id="imes" aria-label="Mês"></select><select id="iano" aria-label="Ano"></select></div>
+  <div class="meses" id="chips" role="group" aria-label="Meses"></div>
+  <div><div class="linha"><button type="button" id="pdf">Escolher fatura da Energisa (PDF)</button><span class="sub">Pode escolher várias de uma vez.</span></div><input type="file" id="arq" accept=".pdf,application/pdf" multiple tabindex="-1" aria-label="Faturas em PDF"></div>
+  <details><summary>Colar do Excel</summary><textarea id="cola" aria-label="Dados copiados do Excel" placeholder="jan/2026	3085	2680,50	61	1064,79	740"></textarea><div class="linha" style="margin-top:8px"><button type="button" id="usar">Preencher com o que colei</button><span class="sub">Colunas: mês, energia kWh, energia R$, água m³, água R$, solar.</span></div></details>
+  <p id="aviso" role="status"></p>
+  <table><thead><tr><th>Mês</th><th>Energia (kWh)</th><th>Energia (R$)</th><th>Água (m³)</th><th>Água (R$)</th><th>Solar (kWh)</th></tr></thead><tbody id="grade"></tbody></table>
+  <div class="fim"><button type="button" id="cancela">Cancelar</button><button class="pri" id="salva">Salvar</button></div>
+</form></dialog>
+<style>
+#fl{width:min(980px,calc(100vw - 24px))}
+#fl form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px;align-items:start}
+#fl :is(h2,#favi,.fim){grid-column:1/-1}
+#folha{border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:min(460px,55dvh);background:#fff}
+#folha :is(canvas,img){display:block;width:100%}
+.campos{display:grid;gap:14px}
+.campos label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
+.campos .par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.campos select{width:100%}
+.campos input{width:100%;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.campos input.gr{font-size:24px;font-weight:600;min-height:54px}
+#fsenha{grid-column:1/-1}
+@media(max-width:700px){#fl form{grid-template-columns:minmax(0,1fr)}#folha{order:5;max-height:300px}.fim{order:4}}
+</style>
+<input type="file" id="farq" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp" hidden aria-label="Arquivo da fatura">
+<dialog id="fl" aria-labelledby="ft"><form id="ff" novalidate autocomplete="off">
+  <h2 id="ft">Fatura</h2>
+  <p id="favi" class="sub" role="status"></p>
+  <div id="fsenha" class="linha" hidden><input id="fs" inputmode="numeric" maxlength="14" aria-label="3 primeiros números do CPF do titular" style="width:120px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button type="button" id="fabre">Abrir fatura</button></div>
+  <div id="folha"></div>
+  <div class="campos" id="fc">
+    <label>Conta<select id="fconta"><option value="energia">Energia (Energisa)</option><option value="agua">Água (Sabesp)</option></select></label>
+    <div class="par"><label>Mês<select id="fmes"></select></label><label>Ano<select id="fano"></select></label></div>
+    <label><span id="fr1"></span><input id="fuso" class="gr" inputmode="decimal"></label>
+    <label>Quanto gastou (R$)<input id="fgasto" class="gr" inputmode="decimal"></label>
+    <label id="fsl">Solar enviada à rede (kWh)<input id="fsol" inputmode="decimal"></label>
+  </div>
+  <div class="fim"><button type="button" id="fcan">Cancelar</button><button class="pri" id="fok">Salvar no painel</button></div>
+</form></dialog>
+<div id="recado" role="status" hidden><span id="rt"></span><button id="desfaz">Desfazer</button></div>
+
+<script>
+{
+const M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const ML=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const K=['energia','energiaRS','agua','aguaRS','solar'],RS={energia:'energiaRS',agua:'aguaRS'},T=(a,m)=>a*12+m,ANO=t=>t/12|0;
+const mes=t=>`${M[t%12]}/${ANO(t)}`,curto=t=>`${M[t%12]}/${ANO(t)%100}`,chave=t=>`${ANO(t)}-${String(t%12+1).padStart(2,'0')}`;
+const $=i=>document.getElementById(i),f=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2}),soma=a=>a.reduce((x,y)=>x+(y||0),0);
+const op=(v,t)=>`<option value="${v}">${t}</option>`,cap=s=>s[0].toUpperCase()+s.slice(1);
+
+// DADOS lidos das faturas da Energisa, a partir de jan/2025. O que for importado na página fica salvo no banco e vale por cima.
+const I0=T(2025,0),BASE={
+ energia:[2585,2147,2790,1765,2247,2170,1514,1017,1472,1745,1375,2064,3085,2247,2482,2575,2918,2504,2323,2477,2631,3387,2396,3104],
+ solar:[1249,1343,893,1168,1047,1088,1202,1603,1580,1459,null,1253,740,740,740,740,740,740,740,740,740,632,748,629],
+ // R$: valor das faturas recebidas por e-mail (Energisa e Sabesp), pelo mês em que a conta foi emitida
+ energiaRS:[993.41,null,null,null,null,null,null,null,null,318.70,null,358.58,null,null,1666.10,null,null,2017.91,null,null,2344.43,3174.19,1814.75,2681.98],
+ aguaRS:[1035.62,876.06,2382.96,417.16,645.59,432.01,417.16,580.45,964.70,787.42,491.39,751.96,1064.79,914.15,989.68,837.89,null,725.31,null,null,409.04,970.80,819.73,1178.52]
+};
+let salvos={};
+const real=(k,t)=>{const s=salvos[chave(t)];return s&&k in s?s[k]:BASE[k]?.[t-I0]??null};
+const temAgua=()=>Object.values(salvos).some(s=>s.agua!=null);
+const val=real,reais=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const media=t=>t-I0>=12&&t-I0<=20&&!('solar' in(salvos[chave(t)]||{}));
+function limites(){
+ let a=I0,b=I0+23;
+ for(const c in salvos)if(K.some(k=>salvos[c][k]!=null)){const[y,m]=c.split('-').map(Number),t=T(y,m-1);a=Math.min(a,t);b=Math.max(b,t)}
+ return[a,b];
+}
+
+// período mostrado
+let per='u24',de=null,ate=null,vis=[];
+function opcoes(){
+ const[a,b]=limites(),anos=[];for(let y=ANO(b);y>=ANO(a);y--)anos.push(y);
+ $('periodo').innerHTML=op('u6','Últimos 6 meses')+op('u12','Últimos 12 meses')+op('u24','Últimos 24 meses')+anos.map(y=>op('a'+y,'Ano de '+y)).join('')+op('x','Escolher meses');
+ $('periodo').value=per;
+ let o='';for(let t=a;t<=b;t++)o+=op(t,mes(t));
+ $('de').innerHTML=$('ate').innerHTML=o;
+ de=Math.max(a,Math.min(b,de??b-5));ate=Math.max(de,Math.min(b,ate??b));
+ $('de').value=de;$('ate').value=ate;$('faixa').hidden=per!='x';
+ let i=a,j=b;
+ if(per[0]=='u')i=Math.max(a,b-per.slice(1)+1);
+ if(per[0]=='a'){i=Math.max(a,T(+per.slice(1),0));j=Math.min(b,T(+per.slice(1),11))}
+ if(per=='x'){i=de;j=ate}
+ vis=[];for(let t=i;t<=j;t++)vis.push(t);
+}
+$('periodo').onchange=e=>{per=e.target.value;tudo()};
+$('de').onchange=e=>{de=+e.target.value;ate=Math.max(de,ate);tudo()};
+$('ate').onchange=e=>{ate=+e.target.value;de=Math.min(de,ate);tudo()};
+
+// telas
+const abertos=new Set; // meses abertos: só fecham quando se aperta no próprio mês
+const TELA={resumo:'Resumo',energia:'Energia da rede',solar:'Energia solar enviada à rede',agua:'Água',comparar:'Comparar anos',meses:'Mês a mês'},UN={agua:'m³',energia:'kWh',solar:'kWh'};
+let V='resumo',A=0,modoG='un';
+const lerHash=()=>{const h=location.hash.slice(1);V=h in TELA?h:'resumo'};
+function textos(){
+ const b=limites()[1],ult=k=>{for(let t=b;t>=I0-240;t--)if(val(k,t)!=null)return t;return b};
+ const leit=(k,u)=>{const t=ult(k),v=val(k,t),x=val(k,t-12),d=x&&v!=null?Math.round((v/x-1)*100):null;return{n:v==null?'sem dado':u=='R$'?reais(v):`${f(v)} <small>${u}</small>`,d:v==null?'Ainda não importado':cap(mes(t))+(d==null?'':d?`, ${Math.abs(d)}% ${d>0?'acima':'abaixo'} de ${mes(t-12)}`:`, igual a ${mes(t-12)}`)}};
+ const bloco=(n,l)=>`<span><span class="sub">${n}</span><span class="num">${l.n}</span><span class="sub">${l.d}</span></span>`;
+ A=ANO(ult('energia'));
+ const com=M.map((_,m)=>[real('energia',T(A,m)),real('energia',T(A-1,m))]).filter(p=>p[0]!=null&&p[1]!=null),s=i=>soma(com.map(p=>p[i]));
+ $('tit').textContent=TELA[V];
+ $('menu').querySelectorAll('[data-v]').forEach(x=>x.dataset.v==V?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+ const met=V in UN;
+ $('v-resumo').hidden=V!='resumo';$('v-metrica').hidden=!met;$('v-comparar').hidden=V!='comparar';
+ $('cper').hidden=!met&&V!='meses';$('v-lista').hidden=!met&&V!='meses';$('lt').hidden=!met;
+ $('v-resumo').innerHTML=['energia','agua','solar'].map(k=>`<button data-v="${k}"><b>${TELA[k]}</b>${bloco(k=='solar'?'Enviou':'Consumiu',leit(k,UN[k]))}${RS[k]?bloco('Gastou',leit(RS[k],'R$')):''}</button>`).join('');
+ if(met){
+  $('duo').innerHTML=bloco(V=='solar'?'Enviou':'Consumiu',leit(V,UN[V]))+(RS[V]?bloco('Gastou',leit(RS[V],'R$')):'');
+  const vazio=V=='agua'&&!temAgua(),q=qual();
+  $('ver').hidden=!RS[V]||vazio;$('ver').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.q=='rs')==(q!=V)));
+  $('g1').setAttribute('aria-label',`${TELA[V]}, ${q==V?UN[V]:'reais'} por mês`);
+  const falta=vis.some(t=>media(t)||val('solar',t)==null);
+  $('mnota').textContent=V=='solar'?'Mostra só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.'+(falta?' Tracejado: mês sem leitura individual.':''):(q==V?'':'Gasto em R$ por mês.'+(vis.some(t=>val(q,t)==null)?' Tracejado: mês sem o valor da fatura.':''))+(vazio?' O consumo em m³ aparece quando você importar.':'')}
+ const d=com.length&&s(1)?Math.round((s(0)/s(1)-1)*100):null;
+ $('cnum').innerHTML=d==null?'Sem dado para comparar':`${Math.abs(d)}% <small>${d<0?'a menos':'a mais'} de energia da rede em ${A}</small>`;
+ $('cdet').textContent=d==null?'':`${f(s(0))} kWh em ${A} e ${f(s(1))} kWh em ${A-1}${com.length<12?', nos mesmos meses':''}`;
+ $('l1').textContent=A-1;$('l2').textContent=A;
+ if(met||V=='meses'){
+  const ks=met?[V,RS[V]].filter(Boolean):['energia','energiaRS','agua','aguaRS','solar'],nome={energia:'Energia',agua:'Água',solar:'Solar'};
+  const v2=(k,v)=>k.endsWith('RS')?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):f(v);
+  $('lm').textContent='Aperte no mês para ver os valores. Pode deixar vários abertos.';
+  $('lista').innerHTML=`<table class="${ks.length>3?'seis':''}"><thead><tr><th>Mês</th>`+ks.map(k=>{const rs=k.endsWith('RS'),q=k.replace('RS','');return`<th>${met?rs?'Gastou (R$)':`${k=='solar'?'Enviou':'Consumiu'} (${UN[k]})`:`${nome[q]} ${rs?'R$':UN[q]}`}</th>`}).join('')+'</tr></thead><tbody>'
+   +[...vis].reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${mes(t)}</button></td>`+ks.map(k=>{const v=val(k,t);return`<td><span>${v==null?'-':(k=='solar'&&media(t)?'≈ ':'')+v2(k,v)}</span></td>`}).join('')+'</tr>'}).join('')
+   +'</tbody><tfoot><tr><td>Média</td>'+ks.map(k=>{const z=vis.map(t=>val(k,t)).filter(x=>x!=null);return`<td><span>${z.length?v2(k,k.endsWith('RS')?soma(z)/z.length:Math.round(soma(z)/z.length)):'-'}</span></td>`}).join('')+'</tr></tfoot></table>';
+ }
+}
+
+// gráfico de linha
+function linha(id,cfg){
+ const el=$(id),dica=el.nextElementSibling;let sel=null;
+ function des(){
+  const {rot,tit,ser,un,fmt}=cfg(),N=rot.length,W=el.clientWidth,H=el.clientHeight,L=48,R=12,T=12,B=28;
+  if(!W)return;
+  if(sel!=null&&sel>=N)sel=null;
+  const max=Math.max(1,...ser.flatMap(s=>s.v).filter(x=>x!=null)),br=max/4,p=10**Math.floor(Math.log10(br)),ps=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=br),topo=ps*Math.ceil(max/ps);
+  const x=i=>N<2?(L+W-R)/2:L+i*(W-L-R)/(N-1),y=v=>H-B-v/topo*(H-T-B);
+  let o='';
+  for(let v=0;v<=topo*1.001;v+=ps)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v?'grid':'line'})"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${f(v)}</text>`;
+  const cada=Math.ceil(N/((W-L-R)/56));
+  for(let i=N-1;i>=0;i-=cada)o+=`<text x="${N>1&&i==N-1?W:x(i)}" y="${H-6}" text-anchor="${N<2?'middle':i==N-1?'end':x(i)<L+18?'start':'middle'}">${rot[i]}</text>`;
+  if(sel!=null)o+=`<line x1="${x(sel)}" x2="${x(sel)}" y1="${T}" y2="${H-B}" stroke="var(--soft)"/>`;
+  for(const s of ser){
+   let ant=null;
+   s.v.forEach((v,i)=>{if(v==null)return;
+    if(ant!=null)o+=`<line x1="${x(ant)}" y1="${y(s.v[ant])}" x2="${x(i)}" y2="${y(v)}" stroke="var(--${s.c})" stroke-width="2.25" stroke-linecap="round" ${i-ant>1||(s.md&&(s.md[i]||s.md[ant]))?'stroke-dasharray="1 6"':''}/>`;
+    ant=i});
+   const k=sel??ant;
+   if(k!=null&&s.v[k]!=null)o+=`<circle cx="${x(k)}" cy="${y(s.v[k])}" r="5" fill="var(--${s.c})" stroke="var(--bg)" stroke-width="2"/>`;
+  }
+  el.innerHTML=o;
+  dica.hidden=sel==null;
+  if(sel!=null){
+   dica.innerHTML=`<b>${tit[sel]}</b>`+ser.map(s=>`<div><i style="background:var(--${s.c})"></i>${s.n}: ${s.v[sel]==null?'sem dado':(s.md&&s.md[sel]?'≈ ':'')+(fmt?fmt(s.v[sel]):f(s.v[sel])+' '+un)}</div>`).join('');
+   const w=dica.offsetWidth,px=x(sel);dica.style.left=Math.max(0,Math.min(W-w,px+w+16>W?px-w-12:px+12))+'px';
+  }
+  el._i=px=>N<2?0:Math.min(N-1,Math.max(0,Math.round((px-L)/((W-L-R)/(N-1)))));el._n=N;
+ }
+ const vai=i=>{if(i!==sel){sel=i;des()}},ev=e=>vai(el._i(e.clientX-el.getBoundingClientRect().left));
+ el.addEventListener('pointermove',ev);el.addEventListener('pointerdown',ev);
+ el.addEventListener('pointerleave',e=>{if(e.pointerType=='mouse')vai(null)});
+ el.addEventListener('blur',()=>vai(null));
+ el.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(d){e.preventDefault();vai(Math.min(el._n-1,Math.max(0,(sel??el._n-1)+d)))}});
+ return des;
+}
+const vs=k=>vis.map(t=>val(k,t)),eixo=()=>({rot:vis.map(curto),tit:vis.map(mes)}),doAno=y=>M.map((_,m)=>real('energia',T(y,m)));
+const qual=()=>V=='agua'&&!temAgua()||RS[V]&&modoG=='rs'?RS[V]:V;
+const g=[
+ linha('g1',()=>{const k=V in UN?qual():'energia',rs=k.endsWith('RS');return{...eixo(),un:UN[k],fmt:rs?reais:null,ser:[{n:k=='solar'?'Enviou':rs?'Gastou':'Consumiu',c:'forte',v:vs(k),md:k=='solar'?vis.map(media):null}]}}),
+ linha('g3',()=>({rot:M,tit:ML.map(cap),un:'kWh',ser:[{n:A-1,c:'antes',v:doAno(A-1)},{n:A,c:'forte',v:doAno(A)}]}))
+];
+const graficos=()=>g.forEach(d=>d()),tudo=()=>{opcoes();textos();graficos()};
+lerHash();tudo();
+const ro=new ResizeObserver(graficos);ro.observe($('g1'));ro.observe($('g3'));
+document.querySelectorAll('#menu,#v-resumo').forEach(x=>x.addEventListener('click',e=>{const z=e.target.closest('[data-v]');if(z){V=z.dataset.v;try{history.replaceState(null,'','#'+V)}catch(_){}tudo()}}));
+$('lista').onclick=e=>{const b=e.target.closest('tbody tr')?.querySelector('[data-t]');if(!b)return;const t=+b.dataset.t,ab=!abertos.has(t);ab?abertos.add(t):abertos.delete(t);b.closest('tr').classList.toggle('ab',ab);b.setAttribute('aria-expanded',ab)};
+$('ver').onclick=e=>{const q=e.target.dataset.q;if(q){modoG=q;tudo()}};
+addEventListener('hashchange',()=>{lerHash();tudo()});
+
+// banco: um documento por mês
+let db=null,pronto=false;
+if(!window.claude?.use)$('fatura').hidden=$('abrir').hidden=true; // fora do Claude o painel é só para consulta
+const semBanco='Não consegui abrir o lugar onde os dados ficam salvos. Atualize a página e tente de novo.';
+if(window.claude?.use)claude.use('db').then(d=>{
+ db=d;
+ d?.collection('meses').onSnapshot(s=>{
+  salvos={};
+  s.docs.forEach(x=>{if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(x.id))return;const o={},q=x.data();K.forEach(k=>{if(q[k]===null||Number.isFinite(q[k]))o[k]=q[k]});salvos[x.id]=o});
+  if(!s.metadata?.fromCache)pronto=true;
+  tudo();
+ },()=>{pronto=false});
+}).catch(()=>{});
+
+// importar
+let modo='mes',sels=new Set,rasc={};
+const hoje=new Date;
+$('imes').innerHTML=ML.map((m,i)=>op(i,cap(m))).join('');
+{let o='';for(let y=hoje.getFullYear()+1;y>=2023;y--)o+=op(y,y);$('iano').innerHTML=o}
+$('iano').value=hoje.getFullYear();$('imes').value=hoje.getMonth();
+const alvo=()=>{const y=+$('iano').value;return modo=='mes'?[T(y,+$('imes').value)]:modo=='ano'?M.map((_,m)=>T(y,m)):[...sels].sort((a,b)=>a-b)};
+const ROT={energia:'Energia (kWh)',energiaRS:'Energia (R$)',agua:'Água (m³)',aguaRS:'Água (R$)',solar:'Solar (kWh)'};
+const txt=v=>v==null?'':String(v).replace('.',',');
+function num(s){s=String(s??'').trim().replace(/\s|kwh|m³|m3|≈|r\$/gi,'');if(!s)return null;if(/,/.test(s)||/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'').replace(',','.');return /^\d+(\.\d+)?$/.test(s)?+s:NaN}
+const mudou=(t,k)=>rasc[t]&&k in rasc[t]&&rasc[t][k]!==txt(real(k,t));
+function form(){
+ $('modos').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==modo));
+ $('imes').hidden=modo!='mes';
+ $('chips').hidden=modo!='alguns';
+ const y=+$('iano').value;
+ $('chips').innerHTML=M.map((m,i)=>`<button type="button" data-t="${T(y,i)}" aria-pressed="${sels.has(T(y,i))}">${m}</button>`).join('');
+ const l=alvo();
+ $('grade').innerHTML=l.length?l.map(t=>`<tr><td>${mes(t)}</td>`+K.map(k=>`<td data-l="${ROT[k]}"><input id="c-${t}-${k}" inputmode="decimal" autocomplete="off" aria-label="${ROT[k]}, ${mes(t)}" class="${mudou(t,k)?'novo':''}"></td>`).join('')+'</tr>').join(''):'<tr><td colspan="6">Toque nos meses que você quer importar.</td></tr>';
+ l.forEach(t=>K.forEach(k=>{$(`c-${t}-${k}`).value=rasc[t]?.[k]??txt(real(k,t))}));
+}
+const diz=s=>{$('aviso').textContent=s};
+$('modos').onclick=e=>{const m=e.target.dataset.m;if(m){modo=m;diz('');form()}};
+$('imes').onchange=$('iano').onchange=()=>{diz('');form()};
+$('chips').onclick=e=>{const t=+e.target.dataset.t;if(t){sels.has(t)?sels.delete(t):sels.add(t);form();$('chips').querySelector(`[data-t="${t}"]`).focus()}};
+$('grade').oninput=e=>{const[,t,k]=e.target.id.split('-');(rasc[t]??={})[k]=e.target.value.trim();e.target.classList.toggle('novo',mudou(t,k))};
+$('abrir').onclick=()=>{rasc={};sels.clear();$('cola').value='';diz('');form();$('dlg').showModal()};
+$('cancela').onclick=()=>$('dlg').close();
+
+// coloca os valores lidos nos meses escolhidos
+function aplica(lidos){
+ const l=new Set(alvo()),ok=new Set,fora=new Set;
+ for(const[t,k,v]of lidos)if(l.has(t)){(rasc[t]??={})[k]=txt(v);ok.add(t)}else fora.add(t);
+ form();
+ const lista=s=>[...s].sort((a,b)=>a-b).map(mes).join(', ');
+ return(ok.size?`Preenchido: ${lista(ok)}. Confira e toque em Salvar.`:'Nada preenchido nos meses escolhidos.')+(fora.size?`\nTambém há dados de ${lista(fora)}, que você não escolheu.`:'');
+}
+const achaMes=s=>{s=s.trim().toLowerCase();let m;if(m=s.match(/^(\d{4})-(\d{1,2})/))return T(+m[1],m[2]-1);if(m=s.match(/^(?:\d{1,2}\/)?(\d{1,2})\/(\d{4}|\d{2})$/)){if(m[1]<1||m[1]>12)return null;return T(+m[2]+(m[2].length<3?2000:0),m[1]-1)}if(m=s.match(/^([a-zç]{3})[a-zç]*\.?(?:\s*(?:\/|-|de)\s*|\s+)(\d{4}|\d{2})$/)){const i=M.indexOf(m[1]);return i<0?null:T(+m[2]+(m[2].length<3?2000:0),i)}return null};
+$('usar').onclick=()=>{
+ const li=[];let ruins=0;
+ $('cola').value.split(/\r?\n/).filter(x=>x.trim()).forEach((r,i)=>{const c=r.split(/\t|;/),t=achaMes(c[0]);if(t==null){if(i)ruins++;return}
+  K.forEach((k,j)=>{const v=num(c[j+1]);if(v==null)return;Number.isNaN(v)?ruins++:li.push([t,k,v])})});
+ diz(li.length?aplica(li)+(ruins?`\n${ruins} valor(es) não entendi e deixei de fora.`:''):'Não entendi o que foi colado. Copie do Excel as colunas: mês, energia kWh, energia R$, água m³, água R$ e solar.');
+};
+
+// fatura da Energisa em PDF
+const CDN='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const script=u=>new Promise((s,n)=>{const e=document.createElement('script');e.src=u;e.onload=s;e.onerror=()=>{e.remove();n(Error('rede'))};document.head.append(e)});
+let lib;const leitor=()=>lib??=script(CDN+'pdf.min.js').then(()=>script(CDN+'pdf.worker.min.js')).catch(e=>{lib=null;throw e});
+async function textoPdf(d){let x='';const pags=[];
+ for(let i=1;i<=d.numPages;i++){const it=(await(await d.getPage(i)).getTextContent()).items.filter(z=>z.str.trim()).map(z=>({s:z.str.trim(),p:z.transform[4],y:z.transform[5]}));pags.push(it);x+=it.map(z=>z.s).join('|')+'|'}
+ return{x,pags};
+}
+function energisa(x,pags){
+ if(!/ENERGISA/i.test(x))throw Error('outra');
+ if(!(x.match(/\d+/g)||[]).some(n=>+n<1e8&&+n*7919%1000003==145737))throw Error('unidade');
+ const li=[];
+ for(const p of pags)for(const r of p){if(!/^[A-Z]{3}\/\d{2}$/.test(r.s))continue;
+  const v=p.filter(z=>z.p>r.p&&z.p-r.p<140&&Math.abs(z.y-r.y)<3&&/^\d[\d.]*,\d{2}$/.test(z.s)).sort((a,b)=>a.p-b.p)[0],t=achaMes(r.s);
+  if(v&&t!=null)li.push([t,'energia',num(v.s)])}
+ const q=x.match(new RegExp(`(${ML.join('|')}) / (\\d{4})`,'i'));
+ if(q){const t=T(+q[2],ML.indexOf(q[1].toLowerCase())),s=x.match(/Energia injetada\|\d+\|(\d+)\|/),e=x.match(/Energia ativ ?a em kWh\|\d+\|(\d+)\|/);if(s)li.push([t,'solar',+s[1]]);const $r=x.match(/TOTAL A PAGAR\|R\$ ?([\d.]+,\d{2})/)||x.match(/R\$ ([\d.]+,\d{2})\|/);if($r)li.push([t,'energiaRS',num($r[1])]);if(e&&!li.some(z=>z[0]==t&&z[1]=='energia'))li.push([t,'energia',+e[1]])}
+ if(!li.length)throw Error('vazia');
+ return li;
+}
+$('pdf').onclick=()=>$('arq').click();
+$('arq').onchange=async e=>{
+ const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+ diz('Lendo...');$('pdf').disabled=true;
+ const li=[],er=[];
+ try{
+  await leitor();
+  for(const a of fs)try{
+   const d=await pdfjsLib.getDocument({data:new Uint8Array(await a.arrayBuffer())}).promise;const {x,pags}=await textoPdf(d);
+   li.push(...energisa(x,pags));
+  }catch(z){er.push(`${a.name}: `+(z.name=='PasswordException'?'tem senha (as da Sabesp são assim). Digite os valores na tabela.':z.message=='unidade'?'é da Energisa, mas de outro imóvel. Não usei.':'não é uma fatura da Energisa que eu consiga ler.'))}
+  diz([li.length?aplica(li):'',...er].filter(Boolean).join('\n'));
+ }catch(z){diz('Não consegui carregar o leitor de PDF. Verifique a internet e tente de novo.')}
+ $('pdf').disabled=false;
+};
+
+// salvar e desfazer
+let antes=null,tempo;
+const grava=(c,o)=>o&&Object.keys(o).length?db.doc('meses/'+c).set(o):db.doc('meses/'+c).delete();
+function recado(s,volta){$('rt').textContent=s;$('desfaz').hidden=!volta;$('recado').hidden=false;clearTimeout(tempo);tempo=setTimeout(()=>{$('recado').hidden=true},12000)}
+$('fm').onsubmit=async e=>{
+ e.preventDefault();
+ const muda=[];
+ for(const t of alvo()){const o={};for(const k of K)if(mudou(t,k)){const v=num(rasc[t][k]);if(Number.isNaN(v)){diz(`Confira o valor de ${mes(t)}: use só números.`);$(`c-${t}-${k}`).focus();return}o[k]=v}if(Object.keys(o).length)muda.push([t,o])}
+ if(!muda.length){diz('Nenhum valor novo para salvar.');return}
+ if(!db||!pronto){diz(semBanco);return}
+ $('salva').disabled=true;antes=muda.map(([t])=>[chave(t),salvos[chave(t)]]);
+ try{
+  for(const[t,o]of muda)await grava(chave(t),{...salvos[chave(t)],...o});
+  $('dlg').close();recado(muda.length>1?`${muda.length} meses salvos.`:`${cap(mes(muda[0][0]))} salvo.`,true);
+ }catch(z){diz('Não consegui salvar tudo. Tente de novo.')}
+ $('salva').disabled=false;
+};
+$('desfaz').onclick=async()=>{try{for(const[c,o]of antes)await grava(c,o);recado('Importação desfeita.')}catch(z){recado('Não consegui desfazer. Tente de novo.',true)}};
+
+// colocar uma fatura: lê o arquivo, mostra o gasto e o consumo e salva
+let arqF=null;
+$('fmes').innerHTML=$('imes').innerHTML;$('fano').innerHTML=$('iano').innerHTML;
+const avisaF=x=>{$('favi').textContent=x},tF=()=>T(+$('fano').value,+$('fmes').value);
+function rotF(){const e=$('fconta').value=='energia';$('fr1').textContent=e?'Quanto usou (kWh)':'Quanto usou (m³)';$('fsl').hidden=!e}
+$('fconta').onchange=rotF;
+$('fatura').onclick=()=>$('farq').click();
+$('fcan').onclick=()=>$('fl').close();
+$('fl').addEventListener('close',()=>{arqF=null;$('fs').value='';$('folha').innerHTML=''});
+$('farq').onchange=e=>{const a=e.target.files[0];e.target.value='';if(a){arqF=a;lerF()}};
+$('fabre').onclick=()=>lerF($('fs').value.replace(/\D/g,'').slice(0,3));
+$('fs').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();$('fabre').click()}};
+function telaF(aberta){$('fsenha').hidden=aberta;$('folha').hidden=$('fc').hidden=$('fok').hidden=!aberta}
+async function lerF(senha){
+ const a=arqF;
+ for(const i of['fuso','fgasto','fsol'])$(i).value='';
+ $('folha').innerHTML='';telaF(true);rotF();avisaF('Lendo o arquivo...');
+ if(!$('fl').open)$('fl').showModal();
+ if(/^image\//.test(a.type)){
+  const m=new Image;m.alt='Fatura';m.src=URL.createObjectURL(a);m.onload=()=>URL.revokeObjectURL(m.src);$('folha').append(m);
+  avisaF('Foto eu não consigo ler sozinho. Olhe a imagem e preencha os campos.');return;
+ }
+ try{await leitor()}catch(z){avisaF('Não consegui carregar o leitor de PDF. Verifique a internet e tente de novo.');return}
+ let d;
+ try{d=await pdfjsLib.getDocument({data:new Uint8Array(await a.arrayBuffer()),password:senha||undefined}).promise}
+ catch(z){
+  if(z.name=='PasswordException'){telaF(false);avisaF(senha?'Esses números não abriram a fatura. Confira e tente de novo.':'Esta fatura tem senha. Na Sabesp, são os 3 primeiros números do CPF do titular. O número não fica guardado.');$('fs').focus()}
+  else{telaF(false);$('fsenha').hidden=true;avisaF('Não consegui abrir este arquivo. Confira se é o PDF da fatura.')}
+  return;
+ }
+ if(arqF!==a)return;
+ const {x,pags}=await textoPdf(d),pg=await d.getPage(1),v=pg.getViewport({scale:1.6}),c=document.createElement('canvas');
+ c.width=v.width;c.height=v.height;$('folha').append(c);pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise.catch(()=>{});
+ try{
+  const li=energisa(x,pags),t=(li.find(z=>z[1]!='energia')||li[li.length-1])[0],p=k=>li.find(z=>z[0]==t&&z[1]==k)?.[2];
+  $('fconta').value='energia';$('fmes').value=t%12;$('fano').value=ANO(t);
+  $('fuso').value=txt(p('energia'));$('fgasto').value=txt(p('energiaRS'));$('fsol').value=txt(p('solar'));
+  avisaF(`Fatura de ${ML[t%12]} de ${ANO(t)} lida. Confira e salve.`);
+ }catch(z){
+  if(z.message=='unidade')avisaF('Esta fatura da Energisa é de outro imóvel, então não preenchi nada.');
+  else{const ag=/sabesp/i.test(x)||senha;if(ag)$('fconta').value='agua';avisaF((ag?'Fatura da Sabesp aberta.':'Não reconheci esta fatura.')+' Olhe a folha e preencha os campos.')}
+ }
+ rotF();
+}
+$('ff').onsubmit=async e=>{
+ e.preventDefault();if($('fok').hidden)return;
+ const k=$('fconta').value,c=chave(tF()),o={};
+ for(const[i,q]of[['fuso',k],['fgasto',RS[k]],...(k=='energia'?[['fsol','solar']]:[])]){const v=num($(i).value);if(Number.isNaN(v)){avisaF('Use só números neste campo.');$(i).focus();return}if(v!=null)o[q]=v}
+ if(!Object.keys(o).length){avisaF('Preencha quanto usou ou quanto gastou.');$('fuso').focus();return}
+ if(!db||!pronto){avisaF(semBanco);return}
+ $('fok').disabled=true;antes=[[c,salvos[c]]];
+ try{await grava(c,{...salvos[c],...o});const m=mes(tF());$('fl').close();V=k;tudo();recado(`Fatura de ${m} salva.`,true)}catch(z){avisaF('Não consegui salvar. Tente de novo.')}
+ $('fok').disabled=false;
+};
+
+// se a página atualizar no meio, o preenchimento volta
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({per,de,ate,V,modoG,mo:[...abertos],ab:$('dlg').open,modo,a:$('iano').value,m:$('imes').value,sels:[...sels],rasc,cola:$('cola').value}));
+hot?.ready?.(d=>{if(!d?.per)return;({per,de,ate}=d);if(d.V in TELA)V=d.V;if(d.modoG)modoG=d.modoG;(d.mo||[]).forEach(t=>abertos.add(t));if(d.ab){modo=d.modo;$('iano').value=d.a;$('imes').value=d.m;sels=new Set(d.sels);rasc=d.rasc;$('cola').value=d.cola;form();$('dlg').showModal()}tudo()});
+}
+</script>
+</body>
+</html>
