@@ -275,7 +275,7 @@ function textos(){
 function linha(id,cfg){
  const el=$(id),dica=el.nextElementSibling;let sel=null;
  function des(){
-  const {rot,tit,ser,un,fmt}=cfg(),N=rot.length,W=el.clientWidth,H=el.clientHeight,L=48,R=12,T=12,B=28;
+  const {rot,tit,ser,un,fmt}=cfg(),N=rot.length,W=el.clientWidth,H=el.clientHeight,L=48,R=14,T=12,B=rot[0]?.includes('/')?46:28;
   if(!W)return;
   if(sel!=null&&sel>=N)sel=null;
   const max=Math.max(1,...ser.flatMap(s=>s.v).filter(x=>x!=null)),br=max/4,p=10**Math.floor(Math.log10(br)),ps=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=br),topo=ps*Math.ceil(max/ps);
@@ -283,14 +283,18 @@ function linha(id,cfg){
   if(!ser.some(s=>s.v.some(v=>v!=null))){sel=null;dica.hidden=true;el._i=()=>null;el._n=0;el.innerHTML=`<line x1="0" x2="${W}" y1="${H-1}" y2="${H-1}" stroke="var(--line)"/><text x="${W/2}" y="${H/2}" text-anchor="middle" style="font-size:16px">Ainda não há valores para mostrar</text>`;return}
   let o='';
   for(let v=0;v<=topo*1.001;v+=ps)o+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v?'grid':'line'})"/><text x="${L-10}" y="${y(v)+4}" text-anchor="end">${f(v)}</text>`;
-  const cada=Math.ceil(N/((W-L-R)/56));
-  for(let i=N-1;i>=0;i-=cada)o+=`<text x="${N>1&&i==N-1?W:x(i)}" y="${H-6}" text-anchor="${N<2?'middle':i==N-1?'end':x(i)<L+18?'start':'middle'}">${rot[i]}</text>`;
+  // todos os meses no eixo: nome curto quando cabe, inicial em tela estreita; o ano fica embaixo
+  const vao=N<2?99:(W-L-R)/(N-1);let ano0='';
+  rot.forEach((q,i)=>{const[m,a]=q.split('/');
+   o+=`<text x="${x(i)}" y="${H-B+20}" text-anchor="middle"${vao<27?' style="font-size:12px"':''}>${vao<27?m[0].toUpperCase():m}</text>`;
+   if(a&&a!=ano0){o+=`<text x="${x(i)-(vao<27?4:11)}" y="${H-B+39}" style="font-weight:600">20${a}</text>`;ano0=a}});
   if(sel!=null)o+=`<line x1="${x(sel)}" x2="${x(sel)}" y1="${T}" y2="${H-B}" stroke="var(--soft)"/>`;
   for(const s of ser){
    let ant=null;
    s.v.forEach((v,i)=>{if(v==null)return;
     if(ant!=null)o+=`<line x1="${x(ant)}" y1="${y(s.v[ant])}" x2="${x(i)}" y2="${y(v)}" stroke="var(--${s.c})" stroke-width="2.25" stroke-linecap="round" ${i-ant>1||(s.md&&(s.md[i]||s.md[ant]))?'stroke-dasharray="1 6"':''}/>`;
     ant=i});
+   s.v.forEach((v,i)=>{if(v!=null)o+=`<circle cx="${x(i)}" cy="${y(v)}" r="${vao<27?2.5:3.5}" fill="var(--${s.c})"/>`});
    const k=sel??ant;
    if(k!=null&&s.v[k]!=null)o+=`<circle cx="${x(k)}" cy="${y(s.v[k])}" r="5" fill="var(--${s.c})" stroke="var(--bg)" stroke-width="2"/>`;
   }
