@@ -111,6 +111,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 tfoot td{font-weight:600;border-bottom:0}
 @media(max-width:600px){th,td{font-size:14px;padding-inline:3px}#lista td:not(:first-child){font-size:15px}#lista .seis th{font-size:12px}#lista .seis td:not(:first-child){font-size:12px;padding-inline:1px}#lista .seis td button{width:72px;padding:0 4px;font-size:13px;gap:3px}#lista .seis td button::after{display:none}#lista .seis td button{justify-content:center}}
 </style>
+<p class="sub" id="m3" style="margin:0 0 24px">1 m³ = 1.000 litros</p>
 <section id="v-resumo" class="res"></section>
 <section id="v-metrica" hidden><div id="duo"></div>
   <div class="seg" id="ver" role="group" aria-label="O que o gráfico mostra"><button data-q="un">Consumo</button><button data-q="rs">Gasto em R$</button></div>
@@ -277,7 +278,7 @@ function textos(){
  const leit=(k,u)=>{const t=ult(k),v=val(k,t),x=val(k,t-12),d=x&&v!=null?Math.round((v/x-1)*100):null;return{n:v==null?'sem dado':u=='R$'?reais(v):`${f(v)} <small>${u}</small>`,d:v==null?'Ainda não informado':cap(mes(t))+(d==null?'':d?`, ${Math.abs(d)}% ${d>0?'acima':'abaixo'} de ${mes(t-12)}`:`, igual a ${mes(t-12)}`)}};
  const bloco=(n,l)=>`<span><span class="sub">${n}</span><span class="num">${l.n}</span><span class="sub">${l.d}</span></span>`;
  A=ANO(ult('energia'));
- $('tit').textContent=TELA[V];
+ $('tit').textContent=TELA[V];$('m3').hidden=!['resumo','agua','juntos','meses'].includes(V);
  $('menu').querySelectorAll('[data-v]').forEach(x=>x.dataset.v==V?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
  const met=V in UN;
  $('v-resumo').hidden=V!='resumo';$('v-metrica').hidden=!met;$('v-comparar').hidden=V!='comparar';
