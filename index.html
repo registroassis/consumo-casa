@@ -84,7 +84,7 @@ main{padding:40px clamp(16px,5vw,72px) 56px;max-width:1160px;width:100%}
 @media(max-width:1000px){#jduo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#jduo .num{font-size:22px}}
 #lista{container-type:inline-size}
-@container(max-width:850px){.pilha thead{display:none}.pilha tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}#lista .pilha td{height:auto;border:0;text-align:left;padding:6px 3px}.pilha td:first-child{grid-column:1/-1}.pilha tbody tr:not(.ab) td:not(:first-child){display:none}.pilha td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:400;color:var(--soft)}}
+@container(max-width:905px){.pilha thead{display:none}.pilha tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}#lista .pilha td{height:auto;border:0;text-align:left;padding:6px 3px}.pilha td:first-child{grid-column:1/-1}.pilha tbody tr:not(.ab) td:not(:first-child){display:none}.pilha td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:400;color:var(--soft)}}
 .graf text{font:13px "IBM Plex Sans","Segoe UI",Arial,sans-serif;fill:var(--soft)}
 #mnota{margin-top:18px;max-width:75ch}
 .dica{position:absolute;top:6px;pointer-events:none;background:#13243b;color:#fff;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap;outline:1px solid #fff2}
@@ -153,7 +153,7 @@ dialog h2{font-size:22px}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #lista thead tr:first-child th:not(:first-child){font-size:16px;font-weight:600;color:var(--ink);border-bottom:0;padding-bottom:2px}
 #lista thead i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
-#lista .g{padding-left:22px}
+#lista .g{padding-left:16px}
 #lista td small{font-size:13px;color:var(--soft);font-weight:400}
 #lista td:not(:first-child){white-space:nowrap}
 .pilha .so{grid-column:1/-1}
@@ -161,8 +161,12 @@ dialog h2{font-size:22px}
 #lista thead th[colspan]:not([colspan="1"]){text-align:center}
 #lista thead tr:last-child th:first-child{padding-left:22px}
 #lista .g{border-left:1px solid var(--line)}
-@container(max-width:850px){#lista .pilha .g{padding-left:3px;border-left:0}#lista .pilha td{white-space:normal}}
-@container(max-width:350px){#lista .g{padding-left:6px}#lista td button{width:116px}}
+@container(max-width:905px){#lista .pilha .g{padding-left:3px;border-left:0}#lista .pilha td{white-space:normal}}
+#lista thead th{white-space:nowrap}
+@container(max-width:400px){#lista .g{padding-left:6px}#lista table:not(.pilha) td button{width:108px;padding:0 8px;gap:6px}#lista table:not(.pilha) em{font-size:12px}}
+@container(max-width:330px){#lista table:not(.pilha) td button{width:84px}#lista table:not(.pilha) td button::after{display:none}}
+#lista em{display:block;font-style:normal;font-size:13px;line-height:1.3;color:var(--soft)}
+#lista em.ruim{color:light-dark(#a4361f,#f0957f)}#lista em.bom{color:light-dark(#1f6f4a,#74cfa2)}
 dialog table{margin:0}
 dialog td,dialog th{padding:4px}
 dialog td input{width:100%;padding:0 8px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:400}
@@ -325,12 +329,15 @@ function textos(){
    :[[...REDE,par('energia','energiaRS')],[...SOL,par('solar')],[...AG,par('agua','aguaRS')],['Total','',[['totalRS','Preço']]]];
   const cs=G.flatMap(([n,,l])=>l.map(([k,q],i)=>({k,q,n,g:i==0,so:l.length==1&&(jt||V=='meses')}))),ks=cs.map(c=>c.k);
   const v2=(k,v)=>k.endsWith('RS')?reais(v):`${f(v)} <small>${UN[k.replace('ant:','')]||'kWh'}</small>`;
+  // quanto subiu ou caiu em relação ao mês passado
+  const muda=(c,t)=>{if(cmp||c.k=='dif')return'';const v=val(c.k,t),a=val(c.k,t-1);if(v==null||a==null)return'';const rs=c.k.endsWith('RS'),d=Math.round((v-a)*100)/100;
+   return d?`<em class="${(d>0)==(c.k=='solar')?'bom':'ruim'}">${d>0?'subiu':'caiu'} ${rs?reais(Math.abs(d)):`${f(Math.abs(d))} ${UN[c.k]}`}</em>`:'<em>igual</em>'};
   const td=(c,h)=>`<td class="${c.g?'g':''}${c.so?' so':''}" data-l="${c.n}: ${String(c.q).toLowerCase()}"><span>${h}</span></td>`;
   const cheios=cmp?M.map((_,m)=>T(A,m)).filter(t=>ks.some(k=>val(k,t)!=null)):jt?[...ambos()]:vis.filter(t=>ks.some(k=>val(k,t)!=null)); // mês sem nenhum valor não aparece
   $('lista').hidden=$('todos').hidden=!cheios.length;
-  $('lm').textContent=cheios.length?'Aperte no mês para ver os valores. Pode deixar vários abertos.':'Ainda não há valores neste período.';
+  $('lm').textContent=cheios.length?cmp?'Aperte no mês para ver os valores. Pode deixar vários abertos.':'Aperte no mês para abrir. Embaixo de cada valor, quanto mudou do mês passado.':'Ainda não há valores neste período.';
   $('lista').innerHTML=`<table class="${G.length>1?'pilha':''}"><thead><tr><th rowspan="2">Mês</th>`+G.map(([n,c,l])=>`<th class="g" colspan="${l.length}" scope="colgroup">${c?`<i style="background:var(--${c})"></i>`:''}${n}</th>`).join('')+'</tr><tr>'+cs.map(c=>`<th class="${c.g?'g':''}">${c.q}</th>`).join('')+'</tr></thead><tbody>'
-   +cheios.reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${cmp?cap(ML[t%12]):mes(t)}</button></td>`+cs.map(c=>{const v=val(c.k,t);return td(c,v==null?'-':(c.k=='solar'&&media(t)?'≈ ':'')+v2(c.k,v))}).join('')+'</tr>'}).join('')
+   +cheios.reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${cmp?cap(ML[t%12]):mes(t)}</button></td>`+cs.map(c=>{const v=val(c.k,t);return td(c,v==null?'-':(c.k=='solar'&&media(t)?'≈ ':'')+v2(c.k,v)+muda(c,t))}).join('')+'</tr>'}).join('')
    +`</tbody><tfoot><tr><td>${cmp?'Total':'Média'}</td>`+cs.map(c=>{const z=(cmp?M.map((_,m)=>T(A,m)):jt?ambos():vis).map(t=>val(c.k,t)).filter(x=>x!=null);return td(c,z.length?v2(c.k,cmp?soma(z):c.k.endsWith('RS')?soma(z)/z.length:Math.round(soma(z)/z.length)):'-')}).join('')+'</tr></tfoot></table>';rotTodos();
  }
 }
