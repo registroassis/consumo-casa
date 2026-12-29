@@ -83,7 +83,8 @@ main{padding:40px clamp(16px,5vw,72px) 56px;max-width:1160px;width:100%}
 #jduo .num{font-size:28px}
 @media(max-width:1000px){#jduo{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#jduo .num{font-size:22px}}
-@media(max-width:600px){.pilha thead{display:none}.pilha tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}#lista .pilha td{height:auto;border:0;text-align:left;padding:6px 3px}.pilha td:first-child{grid-column:1/-1}.pilha tbody tr:not(.ab) td:not(:first-child){display:none}.pilha td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:400;color:var(--soft)}}
+#lista{container-type:inline-size}
+@container(max-width:850px){.pilha thead{display:none}.pilha tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}#lista .pilha td{height:auto;border:0;text-align:left;padding:6px 3px}.pilha td:first-child{grid-column:1/-1}.pilha tbody tr:not(.ab) td:not(:first-child){display:none}.pilha td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:400;color:var(--soft)}}
 .graf text{font:13px "IBM Plex Sans","Segoe UI",Arial,sans-serif;fill:var(--soft)}
 #mnota{margin-top:18px;max-width:75ch}
 .dica{position:absolute;top:6px;pointer-events:none;background:#13243b;color:#fff;border-radius:6px;padding:8px 12px;font-size:14px;line-height:1.5;white-space:nowrap;outline:1px solid #fff2}
@@ -115,26 +116,26 @@ tfoot td{font-weight:600;border-bottom:0}
 <section id="v-resumo" class="res"></section>
 <section id="v-metrica" hidden><div id="duo"></div>
   <div class="seg" id="ver" role="group" aria-label="O que o gráfico mostra"><button data-q="un">Consumo</button><button data-q="rs">Gasto em R$</button></div>
-  <div class="leg" id="leg1"><span><i style="background:var(--forte)"></i>Normal (da rede)</span><span><i style="background:var(--sol)"></i>Solar enviada</span></div>
+  <div class="leg" id="leg1"><span><i style="background:var(--forte)"></i>Energia da rede</span><span><i style="background:var(--sol)"></i>Energia solar</span></div>
   <div class="graf"><svg id="g1" tabindex="0" role="img"></svg><div class="dica" hidden></div></div><p class="sub" id="mnota"></p></section>
 <section id="v-juntos" hidden><div class="duo" id="jduo"></div>
   <h3 class="gt">Energia (kWh)</h3>
-  <div class="leg"><span><i style="background:var(--forte)"></i>Normal (da rede)</span><span><i style="background:var(--sol)"></i>Solar enviada</span></div>
-  <div class="graf"><svg id="g4" tabindex="0" role="img" aria-label="Energia normal e solar enviada, kWh por mês"></svg><div class="dica" hidden></div></div>
+  <div class="leg"><span><i style="background:var(--forte)"></i>Energia da rede</span><span><i style="background:var(--sol)"></i>Energia solar</span></div>
+  <div class="graf"><svg id="g4" tabindex="0" role="img" aria-label="Energia da rede e energia solar, kWh por mês"></svg><div class="dica" hidden></div></div>
   <h3 class="gt">Água (m³)</h3>
   <div class="graf baixo"><svg id="g5" tabindex="0" role="img" aria-label="Água, m³ por mês"></svg><div class="dica" hidden></div></div>
   <h3 class="gt">Gasto (R$)</h3>
   <div class="leg"><span><i style="background:var(--forte)"></i>Energia</span><span><i style="background:var(--ag)"></i>Água</span></div>
   <div class="graf baixo"><svg id="g6" tabindex="0" role="img" aria-label="Gasto com energia e água, reais por mês"></svg><div class="dica" hidden></div></div>
-  <p class="sub" style="margin-top:18px;max-width:75ch">Normal é a energia que a casa puxou da rede. Solar é a sobra dos painéis enviada para a rede e a diferença é uma menos a outra; o que a casa usou direto dos painéis não aparece na conta. A solar não tem gasto: ela já vem descontada no valor da energia.</p></section>
+  <p class="sub" style="margin-top:18px;max-width:75ch">Energia solar é a sobra das placas enviada para a rede; o que a casa usou direto das placas não aparece na conta. Ela não tem preço porque já vem descontada na conta de energia.</p></section>
 <section id="v-comparar" hidden><div class="duo" id="cduo"></div>
-  <h3 class="gt">Normal, da rede (kWh)</h3>
+  <h3 class="gt">Energia da rede (kWh)</h3>
   <div class="leg"><span><i style="background:var(--antes)"></i><span id="l1"></span></span><span><i style="background:var(--forte)"></i><span id="l2"></span></span></div>
-  <div class="graf baixo"><svg id="g3" tabindex="0" role="img" aria-label="Energia normal no ano atual e no anterior, mês a mês"></svg><div class="dica" hidden></div></div>
-  <h3 class="gt">Solar, enviada à rede (kWh)</h3>
+  <div class="graf baixo"><svg id="g3" tabindex="0" role="img" aria-label="Energia da rede no ano atual e no anterior, mês a mês"></svg><div class="dica" hidden></div></div>
+  <h3 class="gt">Energia solar (kWh)</h3>
   <div class="leg"><span><i style="background:var(--antes)"></i><span id="l3"></span></span><span><i style="background:var(--sol)"></i><span id="l4"></span></span></div>
   <div class="graf baixo"><svg id="g7" tabindex="0" role="img" aria-label="Solar enviada no ano atual e no anterior, mês a mês"></svg><div class="dica" hidden></div></div>
-  <p class="sub" style="margin-top:18px;max-width:75ch">Diferença é a normal menos a solar. Quando fica negativa, a casa mandou para a rede mais energia do que puxou.</p></section>
+  <p class="sub" style="margin-top:18px;max-width:75ch">Diferença é a energia da rede menos a solar. Quando fica negativa, a casa mandou para a rede mais energia do que puxou.</p></section>
 <section id="v-lista" hidden><div class="topo"><div><h3 id="lt">Mês a mês</h3><p class="sub" id="lm"></p></div><button id="todos"></button></div><div id="lista"></div></section>
 </main>
 </div>
@@ -150,6 +151,18 @@ dialog h2{font-size:22px}
 .meses button{padding:0}
 .meses button[aria-pressed=true]{background:var(--topo);color:#fff;border-color:var(--ink)}
 .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#lista thead tr:first-child th:not(:first-child){font-size:16px;font-weight:600;color:var(--ink);border-bottom:0;padding-bottom:2px}
+#lista thead i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:8px;vertical-align:middle}
+#lista .g{padding-left:22px}
+#lista td small{font-size:13px;color:var(--soft);font-weight:400}
+#lista td:not(:first-child){white-space:nowrap}
+.pilha .so{grid-column:1/-1}
+#lista thead tr:last-child th{text-align:right}
+#lista thead th[colspan]:not([colspan="1"]){text-align:center}
+#lista thead tr:last-child th:first-child{padding-left:22px}
+#lista .g{border-left:1px solid var(--line)}
+@container(max-width:850px){#lista .pilha .g{padding-left:3px;border-left:0}#lista .pilha td{white-space:normal}}
+@container(max-width:350px){#lista .g{padding-left:6px}#lista td button{width:116px}}
 dialog table{margin:0}
 dialog td,dialog th{padding:4px}
 dialog td input{width:100%;padding:0 8px;text-align:right;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:400}
@@ -271,7 +284,7 @@ const abre=(b,ab)=>{const t=+b.dataset.t;ab?abertos.add(t):abertos.delete(t);b.c
 $('todos').onclick=()=>{const l=linhas(),ab=!l.every(b=>abertos.has(+b.dataset.t));l.forEach(b=>abre(b,ab));rotTodos()};
 const ambos=()=>vis.filter(t=>val('energia',t)!=null&&val('solar',t)!=null); // meses com os dois valores
 const abertos=new Set; // meses abertos: só fecham quando se aperta no próprio mês
-const TELA={resumo:'Resumo',energia:'Energia da rede',solar:'Energia solar enviada à rede',juntos:'Normal, solar e água',agua:'Água',comparar:'Comparar anos',meses:'Mês a mês'},UN={agua:'m³',energia:'kWh',solar:'kWh'};
+const TELA={resumo:'Resumo',energia:'Energia da rede',solar:'Energia solar enviada à rede',juntos:'Energia da rede, solar e água',agua:'Água',comparar:'Comparar anos',meses:'Mês a mês'},UN={agua:'m³',energia:'kWh',solar:'kWh'};
 let V='resumo',A=0,modoG='un';
 const lerHash=()=>{const h=location.hash.slice(1);V=h in TELA?h:'resumo'};
 function textos(){
@@ -292,26 +305,33 @@ function textos(){
   $('leg1').hidden=V!='energia'||q!=V||nada;
   $('g1').setAttribute('aria-label',`${TELA[V]}, ${q==V?UN[V]:'reais'} por mês`);
   const falta=vis.some(media)||/1+0+1/.test(vis.map(t=>val('solar',t)==null?0:1).join(''));
-  $('mnota').textContent=nada?'':V=='solar'?'Mostra só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.'+(falta?' Tracejado: mês sem leitura individual.':''):(q==V?V=='energia'?'Diferença é a normal menos a solar. Solar é só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.':'':'Gasto em R$ por mês.'+(/1+0+1/.test(vis.map(t=>val(q,t)==null?0:1).join(''))?' Tracejado: mês sem o valor da fatura.':''))+(vazio?' O consumo em m³ aparece quando você importar.':'')}
+  $('mnota').textContent=nada?'':V=='solar'?'Mostra só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.'+(falta?' Tracejado: mês sem leitura individual.':''):(q==V?V=='energia'?'Diferença é a energia da rede menos a solar. A solar é só a sobra enviada à rede; o que a casa usou direto dos painéis não aparece na conta.':'':'Gasto em R$ por mês.'+(/1+0+1/.test(vis.map(t=>val(q,t)==null?0:1).join(''))?' Tracejado: mês sem o valor da fatura.':''))+(vazio?' O consumo em m³ aparece quando você importar.':'')}
  const cmp=V=='comparar';
  if(cmp){const lado=(n,k)=>{const p=M.map((_,m)=>[val(k,T(A,m)),val(k,T(A-1,m))]).filter(q=>q[0]!=null&&q[1]!=null),x=soma(p.map(q=>q[0])),y=soma(p.map(q=>q[1])),d=y?Math.round((x/y-1)*100):null;
    return bloco(n,{n:d==null?'sem dado':`${Math.abs(d)}% <small>${d<0?'a menos':'a mais'}</small>`,d:d==null?'Sem dado para comparar':`${f(x)} kWh em ${A} e ${f(y)} em ${A-1}${p.length<12?', nos mesmos meses':''}`})};
-  $('cduo').innerHTML=lado('Normal (da rede)','energia')+lado('Solar enviada','solar')+lado('Diferença: normal menos solar','dif')}
+  $('cduo').innerHTML=lado('Energia da rede','energia')+lado('Energia solar','solar')+lado('Diferença: rede menos solar','dif')}
  $('l3').textContent=A-1;$('l4').textContent=A;
  $('l1').textContent=A-1;$('l2').textContent=A;
  if(jt){const l=ambos(),q=l.length?`${cap(mes(l[0]))} a ${mes(l[l.length-1])}`:'Ainda não informado',tem=k=>l.filter(t=>val(k,t)!=null),q2=k=>{const z=tem(k);return z.length?`${cap(mes(z[0]))} a ${mes(z[z.length-1])}`:q},rs=k=>{const z=tem(k);return z.length?reais(soma(z.map(t=>val(k,t)))):null},gs=k=>rs(k)?`Gastou ${rs(k)}${tem(k).length<l.length?' de '+q2(k).toLowerCase():''}`:q,tt=k=>l.length?`${f(soma(l.map(t=>val(k,t))))} <small>kWh</small>`:'sem dado',e=soma(l.map(t=>val('energia',t)));
-  $('jduo').innerHTML=bloco('Gasto total',{n:rs('totalRS')||'sem dado',d:q2('totalRS')})+bloco('Normal (da rede)',{n:tt('energia'),d:gs('energiaRS')})+bloco('Solar enviada',{n:tt('solar'),d:e?`Igual a ${Math.round(soma(l.map(t=>val('solar',t)))/e*100)}% da normal`:q})
+  $('jduo').innerHTML=bloco('Gasto total',{n:rs('totalRS')||'sem dado',d:q2('totalRS')})+bloco('Energia da rede',{n:tt('energia'),d:gs('energiaRS')})+bloco('Energia solar',{n:tt('solar'),d:e?`Igual a ${Math.round(soma(l.map(t=>val('solar',t)))/e*100)}% da energia da rede`:q})
    +bloco(tem('agua').length&&tem('agua').length<l.length?`Água, ${q2('agua').toLowerCase()}`:'Água',{n:l.some(t=>val('agua',t)!=null)?`${f(soma(l.map(t=>val('agua',t))))} <small>m³</small>`:'sem dado',d:gs('aguaRS')})}
  if(met||jt||cmp||V=='meses'){
-  const ks=cmp?['ant:energia','energia','ant:solar','solar','ant:dif','dif']:jt?['energia','solar','dif','energiaRS','agua','aguaRS','totalRS']:V=='energia'?['energia','solar','dif','energiaRS']:met?[V,RS[V]].filter(Boolean):['energia','solar','dif','energiaRS','agua','aguaRS'],nome={energia:'Normal',dif:'Diferença',agua:'Água',solar:'Solar',total:'Total'};
-  const v2=(k,v)=>k.endsWith('RS')?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):f(v);
-  const rotK=k=>cmp?`${nome[k.replace('ant:','')]} ${k.startsWith('ant:')?A-1:A}`:`${nome[k.replace('RS','')]} ${k.endsWith('RS')?'R$':k=='dif'?'kWh':UN[k]}`;
+  // cada coisa é um grupo: nome em cima, consumo e preço lado a lado
+  const par=(k,rs)=>[[k,k=='solar'?'Enviada':'Consumo'],...(rs?[[rs,'Preço']]:[])],anos=k=>[['ant:'+k,A-1],[k,A]];
+  const REDE=['Energia da rede','forte'],SOL=['Energia solar','sol'],AG=['Água','ag'],DIF=['Diferença',''];
+  const G=cmp?[[...REDE,anos('energia')],[...SOL,anos('solar')],[...DIF,anos('dif')]]
+   :V=='energia'?[[...REDE,par('energia','energiaRS')],[...SOL,par('solar')],[...DIF,[['dif','Rede menos solar']]]]
+   :V=='solar'?[[...SOL,par('solar')]]:V=='agua'?[[...AG,par('agua','aguaRS')]]
+   :[[...REDE,par('energia','energiaRS')],[...SOL,par('solar')],[...AG,par('agua','aguaRS')],['Total','',[['totalRS','Preço']]]];
+  const cs=G.flatMap(([n,,l])=>l.map(([k,q],i)=>({k,q,n,g:i==0,so:l.length==1&&(jt||V=='meses')}))),ks=cs.map(c=>c.k);
+  const v2=(k,v)=>k.endsWith('RS')?reais(v):`${f(v)} <small>${UN[k.replace('ant:','')]||'kWh'}</small>`;
+  const td=(c,h)=>`<td class="${c.g?'g':''}${c.so?' so':''}" data-l="${c.n}: ${String(c.q).toLowerCase()}"><span>${h}</span></td>`;
   const cheios=cmp?M.map((_,m)=>T(A,m)).filter(t=>ks.some(k=>val(k,t)!=null)):jt?[...ambos()]:vis.filter(t=>ks.some(k=>val(k,t)!=null)); // mês sem nenhum valor não aparece
   $('lista').hidden=$('todos').hidden=!cheios.length;
   $('lm').textContent=cheios.length?'Aperte no mês para ver os valores. Pode deixar vários abertos.':'Ainda não há valores neste período.';
-  $('lista').innerHTML=`<table class="${ks.length>3?'pilha':''}"><thead><tr><th>Mês</th>`+ks.map(k=>{const rs=k.endsWith('RS'),q=k.replace('RS','');return`<th>${met&&V!='energia'?rs?'Gastou (R$)':`${k=='solar'?'Enviou':'Consumiu'} (${UN[k]})`:rotK(k)}</th>`}).join('')+'</tr></thead><tbody>'
-   +cheios.reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${cmp?cap(ML[t%12]):mes(t)}</button></td>`+ks.map(k=>{const v=val(k,t);return`<td data-l="${rotK(k)}"><span>${v==null?'-':(k=='solar'&&media(t)?'≈ ':'')+v2(k,v)}</span></td>`}).join('')+'</tr>'}).join('')
-   +`</tbody><tfoot><tr><td>${cmp?'Total':'Média'}</td>`+ks.map(k=>{const z=(cmp?M.map((_,m)=>T(A,m)):jt?ambos():vis).map(t=>val(k,t)).filter(x=>x!=null);return`<td data-l="${rotK(k)}"><span>${z.length?cmp?f(soma(z)):v2(k,k.endsWith('RS')?soma(z)/z.length:Math.round(soma(z)/z.length)):'-'}</span></td>`}).join('')+'</tr></tfoot></table>';rotTodos();
+  $('lista').innerHTML=`<table class="${G.length>1?'pilha':''}"><thead><tr><th rowspan="2">Mês</th>`+G.map(([n,c,l])=>`<th class="g" colspan="${l.length}" scope="colgroup">${c?`<i style="background:var(--${c})"></i>`:''}${n}</th>`).join('')+'</tr><tr>'+cs.map(c=>`<th class="${c.g?'g':''}">${c.q}</th>`).join('')+'</tr></thead><tbody>'
+   +cheios.reverse().map(t=>{const ab=abertos.has(t);return`<tr class="${ab?'ab':''}"><td><button data-t="${t}" aria-expanded="${ab}">${cmp?cap(ML[t%12]):mes(t)}</button></td>`+cs.map(c=>{const v=val(c.k,t);return td(c,v==null?'-':(c.k=='solar'&&media(t)?'≈ ':'')+v2(c.k,v))}).join('')+'</tr>'}).join('')
+   +`</tbody><tfoot><tr><td>${cmp?'Total':'Média'}</td>`+cs.map(c=>{const z=(cmp?M.map((_,m)=>T(A,m)):jt?ambos():vis).map(t=>val(c.k,t)).filter(x=>x!=null);return td(c,z.length?v2(c.k,cmp?soma(z):c.k.endsWith('RS')?soma(z)/z.length:Math.round(soma(z)/z.length)):'-')}).join('')+'</tr></tfoot></table>';rotTodos();
  }
 }
 
@@ -362,11 +382,11 @@ const com=k=>{const i=vis.findIndex(t=>val(k,t)!=null);return i>0?vis.slice(i):v
 const vs=k=>com(k).map(t=>val(k,t)),eixo=k=>({rot:com(k).map(curto),tit:com(k).map(mes)}),doAno=(k,y)=>M.map((_,m)=>val(k,T(y,m)));
 const qual=()=>V=='agua'&&!temAgua()||RS[V]&&modoG=='rs'?RS[V]:V;
 const g=[
- linha('g1',()=>{const k=V in UN?qual():'energia',rs=k.endsWith('RS');return{...eixo(k),un:UN[k],fmt:rs?reais:null,ser:[{n:k=='energia'?'Normal':k=='solar'?'Enviou':rs?'Gastou':'Consumiu',c:'forte',v:vs(k),md:k=='solar'?com(k).map(media):null},...(k=='energia'?[{n:'Solar',c:'sol',v:com(k).map(t=>val('solar',t))}]:[])],ext:k=='energia'?i=>[['Diferença',val('dif',com(k)[i])]]:null}}),
- linha('g4',()=>{const l=ambos();return{rot:l.map(curto),tit:l.map(mes),un:'kWh',ser:[{n:'Normal',c:'forte',v:l.map(t=>val('energia',t))},{n:'Solar enviada',c:'sol',v:l.map(t=>val('solar',t))}],ext:i=>[['Diferença',val('dif',l[i])]]}}),
+ linha('g1',()=>{const k=V in UN?qual():'energia',rs=k.endsWith('RS');return{...eixo(k),un:UN[k],fmt:rs?reais:null,ser:[{n:k=='energia'?'Energia da rede':k=='solar'?'Enviou':rs?'Gastou':'Consumiu',c:'forte',v:vs(k),md:k=='solar'?com(k).map(media):null},...(k=='energia'?[{n:'Energia solar',c:'sol',v:com(k).map(t=>val('solar',t))}]:[])],ext:k=='energia'?i=>[['Diferença',val('dif',com(k)[i])]]:null}}),
+ linha('g4',()=>{const l=ambos();return{rot:l.map(curto),tit:l.map(mes),un:'kWh',ser:[{n:'Energia da rede',c:'forte',v:l.map(t=>val('energia',t))},{n:'Energia solar',c:'sol',v:l.map(t=>val('solar',t))}],ext:i=>[['Diferença',val('dif',l[i])]]}}),
  linha('g5',()=>{const l=ambos();return{rot:l.map(curto),tit:l.map(mes),un:'m³',ser:[{n:'Água',c:'ag',v:l.map(t=>val('agua',t))}]}}),
  linha('g6',()=>{const l=ambos();return{rot:l.map(curto),tit:l.map(mes),un:'',fmt:reais,ser:[{n:'Energia',c:'forte',v:l.map(t=>val('energiaRS',t))},{n:'Água',c:'ag',v:l.map(t=>val('aguaRS',t))}]}}),
- ...[['g3','energia','forte','Normal'],['g7','solar','sol','Solar']].map(([id,k,c,nm])=>linha(id,()=>({rot:M,tit:ML.map(cap),un:'kWh',ser:[{n:`${nm} ${A-1}`,c:'antes',v:doAno(k,A-1)},{n:`${nm} ${A}`,c,v:doAno(k,A)}],ext:i=>[A-1,A].map(y=>k=='energia'?[`Solar ${y}`,val('solar',T(y,i))]:[`Normal ${y}`,val('energia',T(y,i))]).concat([A-1,A].map(y=>[`Diferença ${y}`,val('dif',T(y,i))]))})))
+ ...[['g3','energia','forte','Rede'],['g7','solar','sol','Solar']].map(([id,k,c,nm])=>linha(id,()=>({rot:M,tit:ML.map(cap),un:'kWh',ser:[{n:`${nm} ${A-1}`,c:'antes',v:doAno(k,A-1)},{n:`${nm} ${A}`,c,v:doAno(k,A)}],ext:i=>[A-1,A].map(y=>k=='energia'?[`Solar ${y}`,val('solar',T(y,i))]:[`Rede ${y}`,val('energia',T(y,i))]).concat([A-1,A].map(y=>[`Diferença ${y}`,val('dif',T(y,i))]))})))
 ];
 const graficos=()=>g.forEach(d=>d()),tudo=()=>{opcoes();textos();graficos()};
 lerHash();tudo();
